@@ -1,7 +1,29 @@
-# thx/if-studio-ai-creation-cx
+# thx/if-studio-ai-creation
 
-IF Studio —— Codex / ChatGPT 桌面插件的 GitHub 分发源（marketplace）。
-托管方：`thx/if-studio-ai-creation-cx`；本目录即 marketplace 根（本地目录名 `if-studio-ai-creation-codex`）。
+IF Studio AI 智能创作 —— Codex / ChatGPT 桌面插件的 GitHub 分发源（marketplace）。
+托管方：`thx/if-studio-ai-creation`；本目录即 marketplace 根（本地目录名 `if-studio-ai-creation-codex`）。
+
+## 插件能做什么
+
+依托 iconfont 出品的 [IFS（if Studio）](https://ifs.iconfont.cn/) 智能体工作台，像聊天一样完成设计与创作：
+用自然语言描述需求，即可生成图片、编辑图像、创作视频；AI 先梳理需求、规划方案，确认后分步生成，
+并在同一画布上多轮修改、持续完善，成果统一沉淀为可管理、可回看、可导出的设计资产。
+
+- **图片**：商品创意图 / 商品套图 / 商品图文笔记、SKU 图、矢量图标、图片编辑（抠图、去背景、扩图、换脸、高清放大）、
+  服饰试穿与套图、服饰图文笔记、造型改造。
+- **视频**：故事板生视频、爆款视频复刻、视频深度重拍、内容种草短视频、商品外观展示广告、
+  视频抽帧 / 裁剪 / 加字幕、图片视频转 GIF。
+- **数字人**：数字人形象生成、数字人口播视频。
+- **音频**：语音合成、音乐生成、语音 ASR 识别。
+
+采用「通用技能 + 27 个垂直专业技能」的多技能架构：通用技能负责通用任务执行与专业技能的任务代理，
+专业技能只准备专项业务规则与素材，统一经平台 Chat 主循环提交、轮询与呈现。可用模型与技能以平台实时展示为准。
+
+## 连接与授权
+
+- 连接层为 `iconfont-ifs` 连接器（MCP over HTTP + OAuth），端点固定为线上环境 `https://ifs.iconfont.cn/openapi/v1/mcp`。
+  安装或启用插件时由 Codex 连接器完成 OAuth 授权，**登录与同意必须你本人完成**。
+- 连接器不可用（未授权 / 过期 / 网络不可达）时，插件可降级到官方 `ifs` CLI（内置 MCP 直通，工具名与参数一致）继续任务。
 
 ## 安装（外部用户）
 
@@ -31,14 +53,14 @@ winget install --id Git.Git
 ### 第 1 步：接入分发源并安装插件（macOS 与 Windows 命令完全一致）
 
 ```bash
-codex plugin marketplace add thx/if-studio-ai-creation-cx
+codex plugin marketplace add thx/if-studio-ai-creation
 codex plugin add if-studio-ai-creation@if-studio
 ```
 
 要把版本钉死在某个发布上，用 tag 接入（此后 upgrade 不会漂到新版）：
 
 ```bash
-codex plugin marketplace add thx/if-studio-ai-creation-cx@v1.0.0
+codex plugin marketplace add thx/if-studio-ai-creation@v1.0.0
 ```
 
 ### 第 2 步：启用并完成授权
@@ -63,13 +85,14 @@ codex plugin marketplace remove if-studio
 
 ```text
 .agents/plugins/marketplace.json   marketplace 清单（本仓库对外暴露的插件列表）
-plugins/if-studio-ai-creation/       插件本体（清单 .codex-plugin/plugin.json、hooks/、skills/、config/、assets/、.mcp.json、LICENSE、NOTICE）
+plugins/if-studio-ai-creation/       插件本体（清单 .codex-plugin/plugin.json、hooks/、skills/、config/、assets/、.mcp.json、CONNECTORS.md、LICENSE、NOTICE）
 ```
 
 ## 说明
 
 - 当前发布版本：1.0.0。外部用户只从本 GitHub 分发源安装，不提交 Codex 官方插件目录。
-- 插件携带 lifecycle hooks：会话开始注入平台配置，执行命令前拦截凭证泄露和本地状态破坏，调用后写审计日志。
+- 插件携带 lifecycle hooks：会话开始注入平台配置，执行命令前拦截凭证泄露和本地状态破坏，
+  调用后异步写审计日志，并在生成任务后回显可见进度。
   Windows 上钩子脚本依赖 Git Bash，缺少时自动跳过，技能改为直接读插件目录内的 config/platform.json，功能链路不受影响。
 - 端点固定为线上环境，本仓库不含任何内部域名或内部构建参数。
 - 仓库若设为私有，用户自己的 git 凭据（SSH key 或 gh auth login）必须能读取本仓库；
