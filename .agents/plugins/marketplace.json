@@ -1,0 +1,20 @@
+{
+  "name": "if-studio",
+  "interface": {
+    "displayName": "IF Studio"
+  },
+  "plugins": [
+    {
+      "name": "if-studio-ai-creation",
+      "source": {
+        "source": "local",
+        "path": "./plugins/if-studio-ai-creation"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    }
+  ]
+}

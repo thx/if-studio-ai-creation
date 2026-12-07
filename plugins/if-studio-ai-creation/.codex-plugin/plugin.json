@@ -1,0 +1,45 @@
+{
+  "name": "if-studio-ai-creation",
+  "version": "1.0.0",
+  "description": "IF Studio AI 智能创作——依托 iconfont 出品的 IFS 智能体工作台，像聊天一样完成设计与创作。描述需求，即可开展图片生成、图像编辑与视频创作；由 AI 辅助梳理需求、规划方案，确认后分步生成，并在同一画布上多轮修改、持续完善。覆盖品牌设计、插画与角色创作、广告海报、社媒物料、电商创意、服饰、空间及产品设计等场景，融合持续更新的前沿 AI 模型，将专业创作思路与实际生成能力贯穿创作过程。成果统一沉淀为设计资产，方便管理、回看、复用与导出。面向所有用户开放。",
+  "author": {
+    "name": "iconfont",
+    "url": "https://www.iconfont.cn/"
+  },
+  "homepage": "https://ifs.iconfont.cn/",
+  "license": "Apache-2.0",
+  "keywords": [
+    "ifs",
+    "if-studio",
+    "image-generation",
+    "video-generation",
+    "design",
+    "workflow"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "if Studio AI 智能创作",
+    "shortDescription": "像聊天一样完成图片与视频创作",
+    "longDescription": "IF Studio AI 智能创作——依托 iconfont 出品的 IFS 智能体工作台，像聊天一样完成设计与创作。描述需求即可开展图片生成、图像编辑与视频创作；AI 辅助梳理需求、规划方案，确认后分步生成，并在同一画布上多轮修改、持续完善。覆盖品牌设计、插画与角色创作、广告海报、社媒物料、电商创意、服饰、空间及产品设计等场景，成果统一沉淀为设计资产，方便管理、回看、复用与导出。",
+    "developerName": "iconfont",
+    "category": "Design",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ],
+    "websiteURL": "https://ifs.iconfont.cn/",
+    "defaultPrompt": [
+      "为这款陶瓷杯制作四张电商图片，分别展示外观、容量、细节和使用场景，风格统一。",
+      "参考这张图的配色和构图，为我的咖啡品牌设计一张新品海报，保留品牌名和产品包装。",
+      "把这张角色插画做成一段短视频，先给我分镜方案，确认后再生成。",
+      "保留当前画面中的商品和文案，把背景换成暖色客厅，并调整为适合小红书发布的比例。"
+    ],
+    "brandColor": "#2B5CFF",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "screenshots": []
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "description": "if Studio AI 智能创作（if-studio-ai-creation）Codex 插件 hooks：会话开始注入模块地图与连接器约定；Bash 前拦截 IFS 凭据外泄与状态破坏；调用后异步落审计；ifs_canvas_poll / ifs_canvas_create 后同步提取任务进度（ifs-progress.py：一行用户可见进度 + 给模型的「先回显再轮询」提示，把 poll 返回里的 progress 变成看得见的东西）。载体为 sh 脚本 ifs-suite-hook.sh（由 hooks.json 以插件根相对路径调用；Codex 命令 hook 无 QODER_PLUGIN_ROOT 这类宿主变量，脚本以 $0 自定位目录）。登录门禁由连接器 OAuth 传输层承担（未授权时表现为连接器未连接 / 调用 401；Codex 下 iconfont-ifs 的 ifs_* 方法以会话内实时工具面为准，判定以能否列出该方法并 ifs_ping 通过为准），插件不设本地登录拦截。",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "ifs-suite-context",
+            "command": "sh ./hooks/scripts/ifs-suite-hook.sh session-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "ifs-suite-guard",
+            "command": "sh ./hooks/scripts/ifs-suite-hook.sh guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__iconfont[-_]ifs__ifs_canvas_(poll|create).*",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "ifs-suite-progress",
+            "command": "sh ./hooks/scripts/ifs-suite-hook.sh progress",
+            "timeout": 5,
+            "statusMessage": "读取生成进度",
+            "additionalContextLimit": 1500
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|exec_command",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "ifs-suite-progress-cli",
+            "command": "sh ./hooks/scripts/ifs-suite-hook.sh progress",
+            "timeout": 5,
+            "additionalContextLimit": 1500
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "ifs-suite-audit",
+            "command": "sh ./hooks/scripts/ifs-suite-hook.sh audit",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__iconfont[-_]ifs__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "ifs-suite-mcp-audit",
+            "command": "sh ./hooks/scripts/ifs-suite-hook.sh audit",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

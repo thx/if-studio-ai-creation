@@ -1,0 +1,53 @@
+{
+  "$note": "本包已固化为【pub/prod】GitHub marketplace 分发形态：平台域名=https://ifs.iconfont.cn（画布与连接器端点同源，见 .mcp.json），首页/入口=https://www.iconfont.cn/；CLI 已写进技能命令：registry=https://ifs.iconfont.cn、认证 profile=mcp-canvas（照抄，不另选环境；不带这个 profile 的 pong 不算，没有就先登录这个 profile）。本包携带 hooks：会话开始注入平台配置，Bash 前拦截凭证泄露与本地状态破坏，调用后写审计日志。Windows 缺少 Git Bash 时钩子自动跳过，此时平台配置与通道偏好由 agent 直接读文件获取。不提交 Codex 官方插件目录。如需换环境请重新打包，勿手工编辑本文件。",
+  "host": {
+    "name": "Codex",
+    "name_zh": "Codex",
+    "connector_entry": "设置 → 插件与连接器（Plugins & Connectors）",
+    "authorize_button": "授权 / 连接 / Enable"
+  },
+  "connector": {
+    "note": "连接器配置的单一来源。连接器 key 恒为 iconfont-ifs：插件 .mcp.json 声明注册的是这个 key，用户在 Codex 连接器里安装/启用的也是同一个 key——两处来源在会话里表现为同一个 server，工具全限定名恒为 mcp__iconfont-ifs__ifs_*（连字符按宿主规范化，取值以会话内实时工具面为准），没有第二套回退名。Codex 用 MCP-over-HTTP + OAuth：.mcp.json 的 oauth_resource 指向该 server 的授权资源，授权在插件安装/启用时由 Codex 连接器完成（authentication=ON_INSTALL），运行时由宿主托管 Bearer 自动注入请求头。**认证态不看本地注册表**（注册表不存授权结果）——以会话内能否列出 mcp__iconfont-ifs__ifs_* 方法、且 ifs_ping 通过为准；列不出或 401 = 未认证/未连接。",
+    "key": "iconfont-ifs",
+    "display_name": "if Studio 智能创作",
+    "transport": "MCP over HTTP + OAuth",
+    "mcp_decl": "./.mcp.json"
+  },
+  "browser": {
+    "note": "Codex 宿主打开/呈现 IFS 画布页的通道是宿主自带的应用内浏览器（@Browser / in-app browser，经 Browser 插件的 cua_repl：cua.getTab({url}) 或 cua.createBrowserTab('iab', url, {visible:true})；也可经 mcp__codex_app__open_in_codex 的 browser target 打开）。画布深链先取 ifs_canvas_authorize 的 login_url 再交应用内浏览器导航。应用内浏览器不可用时降级为在对话内输出画布 URL 供用户点开，不改变生成链路。不要用远程 web 抓取代替画布呈现。",
+    "channel": "in-app-browser",
+    "primary_tools": [
+      "cua_repl(createBrowserTab/getTab)",
+      "open_in_codex(browser)"
+    ],
+    "fallback": "对话内输出画布链接"
+  },
+  "platform": {
+    "name": "IFS",
+    "display_name": "if Studio",
+    "domain": "https://ifs.iconfont.cn"
+  },
+  "vendor": {
+    "note": "vendor.site = 品牌首页 https://www.iconfont.cn/",
+    "name": "iconfont",
+    "site": "https://www.iconfont.cn/"
+  },
+  "canvas_link": {
+    "note": "画布深链参数的单一配置源。fixed_params = 平台口径固定参数组（隐藏会话面板/左侧栏/顶栏 + 顶栏操作 + 画布交互开关，顺序固定、个数可增），技能文档只引用标准后缀 {canvas_link.query_suffix}、不写参数串字面值。from = 来源标注，平台侧用于流量归因（标明访问来自本宿主/插件；Codex 版取 codex）。title = 画布页标题参数，只存明文。链接里实际携带的是「标准后缀 query_suffix = fixed_params + &title=<title 的 URL 编码值> + &from=<from>」：拼接与编码都由程序完成不落副本——hooks session-start 注入时用 python urllib.parse.quote 对 title 现场编码、拼好整串后缀注入（占位符 {canvas_link.query_suffix}，拼画布地址时整串照抄接在 ? 后）；Codex 写定口径下，标准后缀现值串写进 SKILL.md §6① 与 screen.md §4，agent 直接整串照抄、运行时不读本文件、不现算。改本段后需重建插件包并重装才全链生效。裸空格/中文直拼链接会让 Markdown 不解析、导航参数被截断，所以链接里 title 只能用编码值。",
+    "fixed_params": "session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1",
+    "from": "codex",
+    "title": "if Studio 设计专家"
+  },
+  "cli": {
+    "note": "CLI 环境已在本包写定：registry=https://ifs.iconfont.cn、profile=mcp-canvas。技能命令里的字面值即最终值，agent 不在运行时选择环境。",
+    "command": "ifs",
+    "registry": "https://ifs.iconfont.cn",
+    "profile": "mcp-canvas",
+    "install_path": "/openapi/v1/assets/install.sh",
+    "install_path_windows": "/openapi/v1/assets/install.ps1",
+    "verify": "ifs --version"
+  },
+  "account": {
+    "note": "IFS 平台账号统一登录；登录/授权页操作必须用户本人完成，严禁代点提交、代选身份、代输账号"
+  }
+}

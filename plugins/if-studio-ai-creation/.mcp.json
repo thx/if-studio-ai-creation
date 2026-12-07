@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "iconfont-ifs": {
+      "type": "http",
+      "url": "https://ifs.iconfont.cn/openapi/v1/mcp",
+      "oauth_resource": "https://ifs.iconfont.cn/openapi/v1/mcp"
+    }
+  }
+}
