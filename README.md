@@ -1,7 +1,6 @@
 # thx/if-studio-ai-creation
 
 IF Studio AI 智能创作 —— Codex / ChatGPT 桌面插件的 GitHub 分发源（marketplace）。
-托管方：`thx/if-studio-ai-creation`；本目录即 marketplace 根（本地目录名 `if-studio-ai-creation-codex`）。
 
 ## 插件能做什么
 
