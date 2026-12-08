@@ -26,7 +26,27 @@ IF Studio AI 智能创作 —— Codex / ChatGPT 桌面插件的 GitHub 分发�
 
 ## 安装（外部用户）
 
-### 第 0 步：先装 Codex CLI（只需一次）
+### 一键安装（推荐）
+
+分发仓自带安装脚本，自动完成：环境检测 → Codex CLI 检测与安装 → git 检测与安装 → 接入分发源 → 安装插件（已装过的步骤自动跳过）。
+
+**macOS / Linux**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/thx/if-studio-ai-creation/HEAD/scripts/install.sh | sh
+```
+
+**Windows**（在新的 PowerShell 窗口里执行）
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/thx/if-studio-ai-creation/HEAD/scripts/install.ps1 | iex"
+```
+
+只想检测不改动：加 `--dry-run`（PowerShell 用 `-DryRun`）。仓库是私有仓时 git 凭据必须能读它，脚本不支持代登。
+
+### 手动安装
+
+#### 第 0 步：先装 Codex CLI（只需一次）
 
 **macOS / Linux**
 
@@ -49,20 +69,20 @@ winget install --id Git.Git
 
 确认装好：`codex --version`。首次运行 `codex` 时按提示登录 ChatGPT 账号。
 
-### 第 1 步：接入分发源并安装插件（macOS 与 Windows 命令完全一致）
+#### 第 1 步：接入分发源并安装插件（macOS 与 Windows 命令完全一致）
 
 ```bash
 codex plugin marketplace add thx/if-studio-ai-creation
 codex plugin add if-studio-ai-creation@if-studio
 ```
 
-要把版本钉死在某个发布上，用 tag 接入（此后 upgrade 不会漂到新版）：
+要把版本钉死在某个发布上，用 tag 接入（此后 upgrade 不会漂到新版；一键脚本对应 `PIN=v1.0.0` / `-Pin v1.0.0`）：
 
 ```bash
 codex plugin marketplace add thx/if-studio-ai-creation@v1.0.0
 ```
 
-### 第 2 步：启用并完成授权
+#### 第 2 步：启用并完成授权
 
 重启 ChatGPT / Codex 桌面应用，在「设置 → 插件与连接器」里确认插件已启用，并完成 iconfont 授权
 （连接器在安装/启用时走 OAuth，需要你自己的 IFS 账号）。
@@ -85,6 +105,8 @@ codex plugin marketplace remove if-studio
 ```text
 .agents/plugins/marketplace.json   marketplace 清单（本仓库对外暴露的插件列表）
 plugins/if-studio-ai-creation/       插件本体（清单 .codex-plugin/plugin.json、hooks/、skills/、config/、assets/、.mcp.json、CONNECTORS.md、LICENSE、NOTICE）
+scripts/install.sh   macOS / Linux 一键安装脚本
+scripts/install.ps1  Windows 一键安装脚本
 ```
 
 ## 说明
