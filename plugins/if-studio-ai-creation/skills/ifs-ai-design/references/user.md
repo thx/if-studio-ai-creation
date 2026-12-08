@@ -11,19 +11,19 @@
 - **资产查看**：用户问「我有哪些图 / 视频 / 资产」→ 查 `ifs_assets`（近 7 天；参数只有 `file_type` / `source` / `limit` / `cursor`；**不收 `canvas_id`**）并呈现结果。**本会话产物不在该列表里**：直接报台账的本地产物路径（默认在工作区 `outputs/`；CLI 原生命令便利层 `--save-dir` 落盘的 `downloaded[].local_path` / 连接器侧与降级 MCP 直通侧用 Bash 下载的 `media[].url` 文件）。回看 / 续聊 / 落盘整理等深管理 → [asset.md](asset.md)。
 - 历史画布查询：查 `ifs_canvas_list`（三个参数 `keyword` / `limit` / `cursor`；不收 `canvas_id`）。方法未挂载 → 功能尚未就绪。已在本会话台账里的画布直接续聊（[chat.md](chat.md) 阶段 ①）。
 - **怎么充值（同一条回复写全两种）**：用户问怎么充值 / 充值入口，且没有点名只走其中一种时，**同一条回复必须把下面两种写成编号列表，然后写充值文档，写完该文档链接才算答完**。只给算力充值页、或只说充值入口已经就绪，都是没答完，必须补上兑换码和充值文档。如果只问兑换码怎么用或怎么用兑换码充值，不调用任何工具，写第 2 条，并仍然附上充值文档。如果已经点名只走算力充值，就只给那一种。支付与兑换由用户本人完成。不代充、不代下单、不代兑换、不代开发票。购买文档不要放在兑换码条目下面。
-  1. **算力充值**：按现有口径取入口。实时方法面有 `ifs_recharge` 就直接调它取充值入口（**不写死参数或返回；按 MCP 协议实时获取**——调用前按会话工具列表里该方法的实时 inputSchema（tools/list）组参；降级期 `ifs mcp tools --json` 同理）。交给用户的算力充值页固定为 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=codex，不要换成工具返回的别的路径，不要去掉 action=RECHARGE_START 或 from=codex。预发（域名含 pre-）用同一路径、不带 from。方法未挂载 → 用返回里的 `quota_info.recharge_url`（如有）。再没有，就告诉用户自行前往 IFS 平台充值页。**不编造算力充值链接。** 拿到的链接只属于这一项。它不代替兑换码那一项。
+  1. **算力充值**：按现有口径取入口。实时方法面有 `ifs_recharge` 就直接调它取充值入口（**不写死参数或返回；按 MCP 协议实时获取**——调用前按会话工具列表里该方法的实时 inputSchema（tools/list）组参；降级期 `ifs mcp tools --json` 同理）。交给用户的算力充值页固定为 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=ifs&host=codex，不要换成工具返回的别的路径，不要去掉 action=RECHARGE_START、from=ifs 或 host=codex。预发（域名含 pre-）用同一路径、不带 from。方法未挂载 → 用返回里的 `quota_info.recharge_url`（如有）。再没有，就告诉用户自行前往 IFS 平台充值页。**不编造算力充值链接。** 拿到的链接只属于这一项。它不代替兑换码那一项。
   2. **兑换码充值**与文末文档使用与 SKILL.md 相同的版式。每个链接紧跟在它那句话后面。列表之后空一行，再写文档句。
 
 2. **兑换码充值**
    - 先购买，再使用。[兑换码购买](https://market.aliyun.com/detail/cmgj00074132.html#sku=yuncode6813200001)
-   - 买到码后，打开这一页粘贴兑换码。[兑换码使用](https://ifs.iconfont.cn/#/iconfont-redeem-code?from=codex)
+   - 买到码后，打开这一页粘贴兑换码。[兑换码使用](https://ifs.iconfont.cn/#/iconfont-redeem-code?from=ifs&host=codex)
 
 更多购买细则和发票流程，请参考详细文档[if Studio 算力值 & 发票报销](https://alidocs.dingtalk.com/i/nodes/R1zknDm0WR6XzZ4Lt2qKqKKoWBQEx5rG?utm_scene=team_space)
 
 ## 充值边界（强制）
 
 1. **充值永远只给入口。用户本人完成。绝不代充，也绝不代兑换。** 用户问怎么充值且没有点名一种时，同一条回复同时写算力充值和兑换码充值（见上方「查询口径」）。不能只交算力充值页就结束。
-   - **算力充值**：按这个顺序取入口——算力充值页用上面写好的 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=codex。不要改用别的地址。**不代为打开页面、不要改成别的充值地址。** 支付动作永远由用户本人完成。
+   - **算力充值**：按这个顺序取入口——算力充值页用上面写好的 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=ifs&host=codex。不要改用别的地址。**不代为打开页面、不要改成别的充值地址。** 支付动作永远由用户本人完成。
    - **兑换码充值**：兑换码购买与兑换码使用是这一项的两个固定地址。按「查询口径」所写给出。不要把购买文档放在这一项下面。两种方式都写完后，附上「查询口径」里的充值文档块。这些是唯一允许写死的充值地址。不代购买、不代兑换、不代开发票。
 2. 不调用任何写类账务接口。余额只读查询走 `ifs_balance`。`ifs_recharge` 只用于取算力充值入口。不用它代用户发起或完成支付。绝不用生成类工具变通成支付。
 3. 用户余额过低并影响生成时：如实说明现状，以及哪些操作会消耗算力（生成 / 迭代）。按上方口径给算力充值入口，或告诉他们自行前往。如果他们接着问怎么充值，按「查询口径」把两种都写上，并附上充值文档。等用户处理完再继续对话。

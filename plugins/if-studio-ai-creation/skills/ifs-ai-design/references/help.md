@@ -21,7 +21,7 @@
 | 怎么改图 | 默认在当前画布上改。直接说改什么（改主题或改产物类型一样）。只有他们明确说「新画布」才开新画布（SKILL.md §3 原则 3） |
 | 卡在确认 / 表单上怎么办 | 选一条 A2UI 建议（把建议原文发出去续聊）、给一个意见（把原话发出去继续），以及逐项选表单字段——这些都是正常流程，不是报错（chat.md 阶段 ③④） |
 | 生成结果在哪 | 本会话产物**默认落盘在工作区 `outputs/`**（图片和视频都下载，回复给出路径和目录）。**会话未绑定工作区时，落在本会话目录的 `outputs/`**（回复说明不在你的项目里，你点名目录的话可以复制过去）。画布页可以永久回看。历史资产用 `ifs_assets` 查，历史画布用 `ifs_canvas_list` 查（细则 → asset.md）。要整理或挪到别的目录，用资产管理模块（asset.md） |
-| 要花钱吗 | 算力体系。生成和迭代都消耗算力。余额口径在 user.md。用户问怎么充值时，同一条回复写全两种；只给算力充值页是没答完：算力充值用 user.md 里的现有入口（`ifs_recharge` / `quota_info`）；兑换码充值说先买码再使用，并给出兑换码购买 https://market.aliyun.com/detail/cmgj00074132.html#sku=yuncode6813200001 然后兑换码使用 https://ifs.iconfont.cn/#/iconfont-redeem-code?from=codex；再按 SKILL.md 的分段充值版式输出，充值文档链接放在最后。用户本人充值 |
+| 要花钱吗 | 算力体系。生成和迭代都消耗算力。余额口径在 user.md。用户问怎么充值时，同一条回复写全两种；只给算力充值页是没答完：算力充值用 user.md 里的现有入口（`ifs_recharge` / `quota_info`）；兑换码充值说先买码再使用，并给出兑换码购买 https://market.aliyun.com/detail/cmgj00074132.html#sku=yuncode6813200001 然后兑换码使用 https://ifs.iconfont.cn/#/iconfont-redeem-code?from=ifs&host=codex；再按 SKILL.md 的分段充值版式输出，充值文档链接放在最后。用户本人充值 |
 | 怎么安装插件 / 连不上 | 激活步骤在 [brand.md](brand.md)「激活插件」。报错查 [exception.md](exception.md) |
 | 能批量吗 | 一整套在一条消息里说清，成套一次交付（套图规则在 chat.md）。要更多变体，就在同一张画布上逐轮、一次一个地续 |
 | 怎么提问题 / 怎么反馈 | 用户要提交问题、意见或反馈时按 §6 原样回复，只给反馈页，不代填。对当前作品不满意要改，不走这里，回 Chat 续聊 |

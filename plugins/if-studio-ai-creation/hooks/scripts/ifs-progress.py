@@ -323,7 +323,7 @@ def build_context(status, progress, elapsed, produced, unseen, message, stuck, b
             body += " 等待预算用尽不等于任务结束：报一行进度后再跑同一循环。"
     elif status in INTERRUPTS:
         body = ("这是中断，不是错误也不是终态：先在对话里逐项呈现方案 / 分镜 / "
-                "表单字段的原文，再用 AskUserQuestion 收集确认；"
+                "表单字段的原文，再用 request_user_input（设计模式提问工具；非设计模式没有时回退正文编号选项）收集确认；"
                 "确认后按同一会话续聊答复，然后回到轮询。")
     elif status == "done":
         body = ("终态已到：停止轮询，不要重发消息。按阶段 ⑤ 先把本轮产物"

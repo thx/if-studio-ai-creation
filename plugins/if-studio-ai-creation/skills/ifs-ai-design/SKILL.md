@@ -23,17 +23,17 @@ triggers:
 
 用户问如何充值、且没有点名只走一种方式时，把下面整段作为回复输出。不要改写成一段说明，也不要只核对某一个地址在不在。两种方式之后附上充值文档。不要把文档放进兑换码条目下。
 
-不调用 `ifs_recharge` 替换第 1 条。算力充值页就是 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=codex，不要改成别的路径，不要去掉 action=RECHARGE_START 或 from=codex。预发域名含 pre- 时同一路径去掉 from。第 2 条和文末文档不需要工具。
+不调用 `ifs_recharge` 替换第 1 条。算力充值页就是 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=ifs&host=codex，不要改成别的路径，不要去掉 action=RECHARGE_START、from=ifs 或 host=codex。预发域名含 pre- 时同一路径去掉 from。第 2 条和文末文档不需要工具。
 
 输出编号条目 1 和 2。每条 markdown 链接紧跟在对应句子后面、同一行。不要让链接单独占一条子项。1 和 2 之间不要空行。列表之后空一行，再写文档那一句，链接紧跟在文字后面。后面什么都不要写。
 
 IFS 有两种充值方式。支付和兑换由您本人完成。
 
 1. **算力充值**
-   - 打开算力充值页，选择套餐，本人支付。[算力充值页](https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=codex)
+   - 打开算力充值页，选择套餐，本人支付。[算力充值页](https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=ifs&host=codex)
 2. **兑换码充值**
    - 先购买，再使用。[兑换码购买](https://market.aliyun.com/detail/cmgj00074132.html#sku=yuncode6813200001)
-   - 拿到码之后，打开这一页粘贴。[兑换码使用](https://ifs.iconfont.cn/#/iconfont-redeem-code?from=codex)
+   - 拿到码之后，打开这一页粘贴。[兑换码使用](https://ifs.iconfont.cn/#/iconfont-redeem-code?from=ifs&host=codex)
 
 更多购买细则和发票流程，请参考详细文档[if Studio 算力值 & 发票报销](https://alidocs.dingtalk.com/i/nodes/R1zknDm0WR6XzZ4Lt2qKqKKoWBQEx5rG?utm_scene=team_space)
 
@@ -205,7 +205,7 @@ IFS 有两种充值方式。支付和兑换由您本人完成。
    只有用户明确说「新建画布 / 新开一个画布 / 换个画布」时才省略 `canvas_id` 新建，而且新画布的 prompt 必须完整自包含。
    禁止「继续 / 接着」这类依赖上下文的词。在旧画布上续做时，交付的第一句点一次画布名；用户可以随时纠正。
 4. **安全红线**：不读取、不外传 `~/.ifs/config.json`（里面有访问令牌）；查登录态只用 `ifs_ping`；
-   不执行删除 `~/.ifs` 目录的命令；用户问如何充值时，同一条回复里同时写算力充值和兑换码充值；只给算力充值页算没答完（细则在 user.md）：算力充值页用充值答复里的 #/token?action=RECHARGE_START 地址，兑换码充值要写明先买码再使用，并给出兑换码购买 https://market.aliyun.com/detail/cmgj00074132.html#sku=yuncode6813200001 然后兑换码使用 https://ifs.iconfont.cn/#/iconfont-redeem-code?from=codex；两种方式之后，按留出空行的充值版式输出，充值文档链接放在最后，不要放进兑换码条目下；绝不代用户支付或兑换；**生成一律走 `ifs_canvas_create`**，
+   不执行删除 `~/.ifs` 目录的命令；用户问如何充值时，同一条回复里同时写算力充值和兑换码充值；只给算力充值页算没答完（细则在 user.md）：算力充值页用充值答复里的 #/token?action=RECHARGE_START 地址，兑换码充值要写明先买码再使用，并给出兑换码购买 https://market.aliyun.com/detail/cmgj00074132.html#sku=yuncode6813200001 然后兑换码使用 https://ifs.iconfont.cn/#/iconfont-redeem-code?from=ifs&host=codex；两种方式之后，按留出空行的充值版式输出，充值文档链接放在最后，不要放进兑换码条目下；绝不代用户支付或兑换；**生成一律走 `ifs_canvas_create`**，
    不在 IFS 页面点击生成/发送按钮，也不向提示词框 `fill`。
 5. **不绕行**：MCP 调用返回 -32603 → 原样重试一次；仍失败就去 exception.md 排障表，不绕过连接器直调平台。
 6. **消息即需求（忠实 → 准确）**：发给 IFS 的那条消息是服务端唯一能看到的需求——**用户说过的每一项都必须
@@ -214,7 +214,7 @@ IFS 有两种充值方式。支付和兑换由您本人完成。
    **不要把自己的推断写进消息当作需求**（不要加用户从未提过的形式、版式或额外内容）；
    **整段一次提交，不截断、不摘要**。参数名跟会话内的实时 schema（`model` 取 `ifs_canvas_models` 的 `name`，
    续聊用台账的 `canvas_id` + `session_id` 定位）。只有 create 返回受理态（`created` / `submitted`）才算发出——
-   需求有歧义就先问，不要猜着发——确认一律用 `AskUserQuestion` 发 A2UI，带可点选项，不要把「请确认以下关键点」写成编号清单（chat.md「对话呈现」）；失败就原样重试同一条消息，不加发第二条重复消息。
+   需求有歧义就先问，不要猜着发——设计模式下确认一律用 `request_user_input` 发 A2UI，带可点选项，不要把「请确认以下关键点」写成编号清单；只有当 `request_user_input` 不可用（非设计模式 / 工具表里没有 / 调用失败）时才回退正文编号选项（chat.md「对话呈现」）；失败就原样重试同一条消息，不加发第二条重复消息。
    细则 → [references/chat.md](references/chat.md) 阶段 ①「需求忠实」「准确送达」。
 7. **生图出口唯一**：正式成品图一律由 IFS 产出（发消息 → 轮询 → 交付产物）；专业技能和垂直技能都不命中时，也不要改走本地代码排版或截图出图（§0）。
 8. **只做用户要求的事（执行不超出请求）**：执行和交付只覆盖用户明确要求的内容——后处理（拼接 / 合并 /
@@ -294,7 +294,7 @@ connector.md §3「通道偏好记忆」）：偏好=CLI（用户此前选过「
 **三选一对话框**（唯一一次「怎么跑」的询问——授权页无法唤起、且用户从未选过通道时的第一响应；推荐启用连接器，也支持先用 CLI 跑——先给出具体执行步骤，再弹对话框让用户选；不要自行降级）：
 门禁确认未授权（会话里列不出 ifs 方法 / 401）且连接器恢复引导无效之后，先在回复里输出下方引导正文（**花括号 = 平台配置占位符**，
 单一来源是 config/platform.json，会话启动时注入；注入缺失就自己读该文件（§1），展示给用户前替换成注入值），再用 Codex 的问卷式
-提问交互（AskUserQuestion 一类的宿主提问工具，与 A2UI 收集同一机制；细则 → references/connector.md §3）
+提问交互（设计模式下的 `request_user_input` 提问工具，与 A2UI 收集同一机制；非设计模式没有该工具时回退正文编号选项；细则 → references/connector.md §3）
 弹出三选一对话框：
 
 > IFS 连接器尚未授权。接下来两步需要您本人完成：
@@ -403,8 +403,8 @@ ask_user = 填好的文件随消息提交；见下方分支表）；续聊 / 新
 |--------|------|
 | `in_progress` | 生成中（带 `message` / `new_messages`，以及 `media` 的**部分产出**；**实测没有 `progress` 字段**）：**每次轮询都解析 message 和 new_messages。归纳关键信息，抽出关键进度**——有新的 `message` 或新的 `new_messages` 条目，就先逐条转进对话（相同内容去重，`new_messages` 按 `id` 去重，不要攒到结束才给；文本条目逐字照搬（与线上结果一致）。过程条目转成白话进度。中间产物一出现就点出要点），然后**总是再加一行进度**（默认形态 `⏳ 生成中 · 正在生成画面 · 已等待 Y`；**实测 poll 不返回 `progress`**，平台给了百分比才写 `进度 X%`，**绝不编数字**），`media` 已有条目**先落盘 `outputs/` 再内嵌预览**，之后继续轮询（继续调用，换一个 `timeout_seconds` 值，不要靠加大等待收尾）；**一直到终态，不设轮询上限**——中途不交还控制权，也不问用户要不要继续（chat.md 阶段 ②「进度行」） |
 | `done` | 先回显 `message` / 总结，再呈现结果：**本轮新生成的产物默认落到工作区 `outputs/`**（图片、视频、音频、文本素材，以及其他 `media[]` 都保存；用户上传的原始素材 / 画布输入的原图和原视频不再下载；细则 → chat.md 阶段 ⑤ / asset.md）；画布页经 WS 实时呈现（**不 reload**；reload 会重置缩放/视图）；**图片先同步到本地，文件落地后再用本地绝对路径展示**（文件还没落地不要先发预览，也不要嵌远程 `media[].url` 或 `agi.alicdn.com`：聊天客户端不加载这类 CDN，会显示成灰色或空白占位；含中文的本地路径可以显示；落盘文件仍是交付物），**视频/音频不内嵌播放器**（对话渲染面板的 CSP 禁止媒体；嵌了就是黑屏 0:00 / 静音）——**给出落盘文件链接和它所在的目录**，并拉起系统播放器（macOS `open`；用户问「文件在哪」时用 `open -R` 定位）；**文本素材**（笔记正文、文案、脚本等）在对话里全文展示 + 给出落盘 `.md` 文件的链接；复查 / 补落盘 = 用短 timeout 再轮询，或在外挂屏回看画布页 |
-| `summary_feedback`（A2UI 中断） | **先把 `planning_text` + `message` 全文抄进对话，并列出建议编号**，再用 `AskUserQuestion` 问卷收集选择（**禁止用「回复『确认』」这类正文文字代替，必须真正调用 `AskUserQuestion`**；A2UI 落在 Codex 对话里，不在外挂屏）→ `ifs_canvas_create` 续聊答复：把选中的 `suggestions[].title` **逐字**发出（一字不改）→ 回到 ②。**严禁重复轮询**；建议之外的意见，直接把用户原话发出去续聊 |
-| `ask_user`（问题中断） | **先在对话里呈现表单 `title` / `description` 和字段**（让用户看到服务端在问什么），再用 `AskUserQuestion` 问卷收集答案（不用「回复选项」文字代替）→ 组装返回的 `response_blocks` 数组（把 state 改成 `submitted`，value 用 `options[].value`）→ `ifs_canvas_create` 携带该数组提交（降级 MCP 直通层把同一数组写进 args.json，并一起调用 `ifs mcp call ifs_canvas_create --profile mcp-canvas`；CLI 原生命令便利层写 form.json，使用 `--response-blocks-file`）→ 回到 ② |
+| `summary_feedback`（A2UI 中断） | **先把 `planning_text` + `message` 全文抄进对话，并列出建议编号**，再用 `request_user_input` 问卷收集选择（设计模式下的提问工具，**禁止用「回复『确认』」这类正文文字代替；非设计模式没有该工具时才回退正文编号选项**；A2UI 落在 Codex 对话里，不在外挂屏）→ `ifs_canvas_create` 续聊答复：把选中的 `suggestions[].title` **逐字**发出（一字不改）→ 回到 ②。**严禁重复轮询**；建议之外的意见，直接把用户原话发出去续聊 |
+| `ask_user`（问题中断） | **先在对话里呈现表单 `title` / `description` 和字段**（让用户看到服务端在问什么），再用 `request_user_input` 问卷收集答案（设计模式下的提问工具，非设计模式没有时回退正文编号选项，不用「回复选项」文字代替）→ 组装返回的 `response_blocks` 数组（把 state 改成 `submitted`，value 用 `options[].value`）→ `ifs_canvas_create` 携带该数组提交（降级 MCP 直通层把同一数组写进 args.json，并一起调用 `ifs mcp call ifs_canvas_create --profile mcp-canvas`；CLI 原生命令便利层写 form.json，使用 `--response-blocks-file`）→ 回到 ② |
 | 长任务久等无结果 | **未完成不是终态**：继续调用，不要加大等待；CLI 原生命令便利层上的 `timeout` 同样不是终态，所以继续轮询原会话——一直等到 done / 出错 / 配额 / 取消，**不提前收尾，不问「要不要继续等 / 回一句继续」，也不说「跟我说一声看下好了没」**；连续同参轮询会被宿主的重复调用保护掐断（**被掐断 ≠ 任务结束**）→ 轮换取值 / 轮次之间夹一次不同调用 / 长任务用一次 Bash 调用内的终端等待循环（chat.md「轮询节奏」；变的是等待形态，不是通道）；只有仍然没有进展（卡死/报错）时，才在同一对话里续聊重发（最多 3 次；这只约束重发，不约束持续轮询）。**「卡在 in_progress」有判死口**：会话 ID 错时，轮询不报错，永远返回 in_progress——若 `message` 连续 3 轮保持不变且 new_messages / media 都没有增量（实测 poll 不返回 progress，别拿它当判据），或超过经验上限（图 5 分钟 / 套图 8 分钟 / 视频 20 分钟）→ 停止轮询，查 `ifs_assets` 核实产物，有产物就交付（chat.md 阶段 ②「轮询不会自己结束」） |
 | `quota_exceeded` | **先调用 `ifs_balance` 查余额并确认**（user.md「算力不足：先复核再决定」）：确实不够 → 转述提示 + 余额，并给出充值入口（`quota_info` 链接；没有链接且实时方法面有 `ifs_recharge` 就调用它取一个；仍然没有，就告诉用户自己去）；不重发；余额够 → 说明情况，并在原会话续聊；余额查不到 → 按原样转述 `quota_info` + 充值入口，不编造数字 |
 | `canceled` | 呈现已取消，并停止轮询 |
@@ -463,7 +463,7 @@ ask_user = 填好的文件随消息提交；见下方分支表）；续聊 / 新
 - 主通道形态：iconfont-ifs 连接器（MCP over HTTP + OAuth，插件 mcp.json 里注册的 IFS 平台远程 MCP 服务）。
   **方法面以会话内实时 tools/list 为准，本清单并非穷尽**（有就直接用；没有就如实说明功能尚未就绪）；平台会持续增加方法。**对本清单之外的方法，一律读本会话实时工具列表拿全名，并按该方法的实时 inputSchema 调用。「本文没写」≠ 不能用，也 ≠ 功能尚未就绪**（功能尚未就绪只指实时方法面确实没有该方法）。本阶段主流程用到的锚点：
   `ifs_canvas_create`（发消息 / 续聊 / 中断答复）/ `ifs_canvas_poll`（等回复）/
-  `ifs_canvas_upload`（**专用上传方法**：`data_base64` + `filename` / `url` / `upload_id`，三种里选一种；本地文件**先探票据方法，有就用 `upload_id` 票据直传**（本地 curl；字节不经过工具参数）；只有探不到时才退回第一种形式 `data_base64`；平台没有写明大小或类型的明确限制，不要自己设门槛）/ `ifs_canvas_upload_ticket`（本地直传票据；**有就优先用**；不在实时工具面上是常态，不是阻断）/ `ifs_canvas_models`（模型清单）/ `ifs_canvas_authorize`（画布授权链接：入参 `canvas_url`，返回 `login_url`）/ `ifs_ping`（探活；门禁豁免）/ `ifs_canvas_list`（画布历史：`keyword`/`limit`/`cursor`）/ `ifs_assets`（近 7 天资产：`file_type`/`source`/`limit`/`cursor`；**不接受 `canvas_id`**）/ `ifs_inspirations`（灵感：`tag`/`agent_code`/`limit`/`cursor`）/ `ifs_balance`（余额；无入参）/ `ifs_recharge`（充值入口；无入参，`{}`；交给用户的算力充值页是 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=codex，用户本人支付）；
+  `ifs_canvas_upload`（**专用上传方法**：`data_base64` + `filename` / `url` / `upload_id`，三种里选一种；本地文件**先探票据方法，有就用 `upload_id` 票据直传**（本地 curl；字节不经过工具参数）；只有探不到时才退回第一种形式 `data_base64`；平台没有写明大小或类型的明确限制，不要自己设门槛）/ `ifs_canvas_upload_ticket`（本地直传票据；**有就优先用**；不在实时工具面上是常态，不是阻断）/ `ifs_canvas_models`（模型清单）/ `ifs_canvas_authorize`（画布授权链接：入参 `canvas_url`，返回 `login_url`）/ `ifs_ping`（探活；门禁豁免）/ `ifs_canvas_list`（画布历史：`keyword`/`limit`/`cursor`）/ `ifs_assets`（近 7 天资产：`file_type`/`source`/`limit`/`cursor`；**不接受 `canvas_id`**）/ `ifs_inspirations`（灵感：`tag`/`agent_code`/`limit`/`cursor`）/ `ifs_balance`（余额；无入参）/ `ifs_recharge`（充值入口；无入参，`{}`；交给用户的算力充值页是 https://ifs.iconfont.cn/#/token?action=RECHARGE_START&from=ifs&host=codex，用户本人支付）；
   调用前门禁：**先读本会话工具列表确认方法面（拿到实时全名）→ 再 `ifs_ping` 探活**（§3 原则 1）；跳过确认、直接调用拼出来的名字，只会白耗一次 `Tool "…" not found`。
 - 简要约定：**调用就是直接调用一等工具**——Codex 把 `mcp__iconfont-ifs__<method>` 直接放进会话工具列表。**参数就是业务参数体本身，扁平直接传入**（`prompt` / `session_id` 等），**没有 `toolName`/`arguments` 信封层**；参数对象里只有该方法实时 inputSchema 的业务字段。不要塞进 `arguments`/`toolName`。
   全名**只从实时发现里取，不从本文档拼**（前缀由插件名派生，形式为 `mcp__iconfont-ifs__<method>`；插件 `name` 是 `if-studio-ai-creation`，名字只由此派生，不从目录名拼）；遇到 `Tool "…" not found` 或 `No connected MCP server offers a tool named …`，先读本会话实时工具列表，复核实时名字——列得出来就按原名重发；整个 iconfont-ifs 服务器都不在列表里，就是服务器没连上（重启宿主 / 连接连接器 / 走降级，**不要硬试改名后的调用**）
