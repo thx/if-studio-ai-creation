@@ -26,6 +26,7 @@
     | `ifs_canvas_list` | `keyword` `limit` `cursor` | 无 |
     | `ifs_assets` | `file_type` `source` `limit` `cursor`（**不接受 `canvas_id`**） | 无 |
     | `ifs_inspirations` | `tag` `agent_code` `limit` `cursor` | 无 |
+    | `ifs_skill_search` | `keyword` `type` | 无 |
 
     向 `ifs_canvas_create` 传入 `canvas_id` 会在该画布上继续对话。**省略则会新建画布。** 默认要传入（按 SKILL.md §3 原则 3 的顺序定位）。仅当用户明确要求新画布时才省略。
     常见越界错误：把 `timeout_seconds` / `url` / `filename` 传给 `create`（它们分别属于 poll 和 upload）；把 `canvas_id` 当作筛选传给 `ifs_assets`（它只按类型 / 来源筛选，且**每条返回项已经带有 `canvas_id` / `canvas_name` / `canvas_url`**，画布归属从返回中读取）；给 `ifs_ping` / `ifs_canvas_models` / `ifs_balance` / `ifs_recharge` 传任何筛选参数（它们都不接受输入）；把数字输入写成字符串（`limit` / `cursor` / `timeout_seconds` / `size_bytes` 是数字；`"cursor": "1"` 会被拒绝）；`media_type` 只枚举 `image` / `video`（`audio` / `png` 会被拒绝；音频参考则省略 `media_type`，留给默认推断）。
@@ -58,12 +59,14 @@
 - **轮询节奏必须避开宿主的重复调用保护**（实测 2026-10-22：同一工具连续四次相同参数的调用允许，第五次被硬拦截，中间插入一次不同的调用会重置计数）：**在 55 / 45 / 35 之间轮换 `timeout_seconds`**（相邻调用使用不同的值；定位参数保持不动）。轮次之间可以插入一次不同的调用。已知的长任务，把多轮 poll 折进**一次 Bash 调用**里的**终态等待循环**（§4.2 最后一项）。**被拦截并不表示任务已经结束。** 一直等到终态（权威措辞 → chat.md 阶段 ②「轮询节奏」）。**这也不是降级**：主通道仍是连接器。只有「等待」这一步改变调用形态。不要写偏好。不要向用户宣布（措辞边界 → chat.md「用户所见」「通道术语不进对话」）。
 - 连接器 poll **没有落盘参数**：done 返回 `media[].url`（图片 / 视频 / 音频）或文本 / 其他素材内容。**本轮新生成的产物默认落盘**到工作区 `outputs/`（只下载新结果；不要再次下载用户原先上传的 / 画布输入原件；用 Bash 下载；细节 → asset.md「产物落盘并整理」。**会话未绑定工作区时**，用 `pwd` 得到的会话目录作为根，落盘到其中的 `outputs/`。交付时说明该目录不在用户项目内 → chat.md 阶段 ⑤ 步骤 6）。降级期间优先的 CLI MCP 直通同样只返回 URL，落盘同样用 Bash（§4.2）。通过 `--save-dir` 自动落盘是**只有 CLI 原生命令便利层**才有的能力（§4.3；指向同一目录）。
 - **把本地素材交给专用上传方法 `ifs_canvas_upload`**（返回的 `url` 就是参考素材 URL）。该方法接受三种输入之一（`data_base64` / `url` / `upload_id`）。按素材从哪来选择。**不要问用户，也不要让用户选通道。** ① 本地文件（只有本地路径）：**先在现场方法面上探 `ifs_canvas_upload_ticket`。若存在，优先票据直传**（取票据时 `filename` 必填，`size_bytes` / `canvas_id` 可选 → 在本地用 curl 执行返回的 `command`，把 `LOCAL_FILE_PATH` 换成绝对路径，**`ticket` 字段必须在 `file` 之前**，在 Windows cmd 里把单引号换成双引号 → 然后把响应里的 `data.upload_id` 交给 `ifs_canvas_upload`）。文件字节由本地 curl 上传。**它们不进入工具参数，也不经过对话**，从而自然避开把 base64 塞进单次 MCP 请求的体大小上限。因此**票据方法可用时，不要先试 base64**。**现场工具列表里没有票据方法是正常的，不是阻碍**（实测 2026-11-05：连接器工具面没有这个方法）。若探不到，则退回 **`data_base64` + `filename`**：读取文件，转成 base64，直接上传（允许 `data:` URL 前缀）。`filename` **必须带扩展名**（平台凭它识别类型）。不要因此拒绝上传，也不要改道要求用户改提供远程地址。② 已有的 http(s) 远程地址 → 用 `url` 转发（服务器下载并转发）。**不要对大小或类型设阈值。** 平台没有声明文件大小或文件类型的明确上限。不要编造大小或类型上限（若票据或其他通道有限制，以现场 MCP 响应所说为准；本文档不写死；本地就上传素材并取回 URL）。不要凭后缀白名单预判「格式不支持」。不要以「太大 / 会超限 / 只能内联 / base64 只适合小图」为由拒绝上传，或让用户选通道。按 ① **真正上传一次**（票据链或 base64）。只有出错时才按现场返回处理（exception.md §3）。红线：把票据和 `upload_id` 都当作**一次性凭证**——不要复用、不要拼进地址、不要写入日志、不要放进对话。**文件字节和 base64 内容不进入对话正文。** 通道选择、请求体大小和编码同样不进对话（编排措辞 → chat.md 阶段 ①「先上传」/「用户所见」）。
-- 打开或输出画布链接之前，用**同一种方式**规范化（返回的 `canvas_url`，或只剩 ID 时自行拼的深链）：去掉 `sessionId`（画布页默认进入最新会话；定位特定会话用 `session_id` 继续对话，不用 URL）。`?` 之后，**整段复制**从平台配置段注入的标准后缀 `{canvas_link.query_suffix}`（hook 当场从 config/platform.json 的 `canvas_link` 段组装：面板参数用于隐藏会话面板 / 左侧栏 / 顶栏；`top_actions` 是平台的顶栏动作参数；`zawarudo_*` 是平台的画布交互开关——个数和取值跟随 `canvas_link.fixed_params`；本文档不写死字面量；`title` 是平台的画布页标题——后缀里已经是编码后的值，**不要使用含空格的明文**；`from` 标记本次访问来自这个宿主 / 插件，供平台侧做流量归因）。不要逐个重建参数。其余每个键保持原值。形态、域名，以及 `title` / `from` 的取值 → screen.md「4. 地址来源」。
+- 打开或输出画布链接之前，用**同一种方式**规范化（返回的 `canvas_url`，或只剩 ID 时自行拼的深链）：去掉 `sessionId`（画布页默认进入最新会话；定位特定会话用 `session_id` 继续对话，不用 URL）。`?` 之后，**整段复制**从平台配置段注入的标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`（hook 当场从 config/platform.json 的 `canvas_link` 段组装：面板参数用于隐藏会话面板 / 左侧栏 / 顶栏；`top_actions` 是平台的顶栏动作参数；`zawarudo_*` 是平台的画布交互开关——个数和取值跟随 `canvas_link.fixed_params`；本文档不写死字面量；`title` 是平台的画布页标题——后缀里已经是编码后的值，**不要使用含空格的明文**；`from` 标记本次访问来自这个宿主 / 插件，供平台侧做流量归因）。不要逐个重建参数。其余每个键保持原值。形态、域名，以及 `title` / `from` 的取值 → screen.md「4. 地址来源」。规范化之后、交给 `ifs_canvas_authorize` 或导航之前，过 screen.md「1. 唤起」步骤 1 的**唤起前硬自检**：`login_url` 把传入地址整串原样编码进回跳链，裸地址进、裸地址回，**禁止把不带标准后缀的裸地址交给 authorize**；hooks 未启用、注入缺失时同样执行，后缀取包内固化字面串，都没有就按 SKILL.md §1 兜底读 config/platform.json 现场拼装。
 - 模型传入 `ifs_canvas_models` 返回的 `name` 字段（支持模糊匹配）。拿不准就先调用 `ifs_canvas_models`。用户没指定就不要传（底层会自动拉取完整列表）。
 - **打开画布页之前先取授权链接**（2026-10-22 起的默认动作）：把**规范化后的画布地址**作为 `canvas_url` 传给 `ifs_canvas_authorize`，用返回的 `login_url` 作为应用内浏览器的导航目标。若已登录，会直接进入画布。若未登录，会先出现主站登录页，登录成功后自动跳回该画布。`login_url` 只是导航目标。**不要在对话里输出它**（对话 / 降级仍使用标准形态的画布地址）。它指向**主站登录域名**（与画布域名不同，且随版本变化）。只用工具的返回值。不要自行拼装，也不要写死。若该方法未挂载 / 调用失败（-32603 原样重试一次仍失败）/ 降级时现场工具面没有该方法（用 `ifs mcp tools --json --profile mcp-canvas` 检查，§4.2）→ **直接打开画布地址，不要卡住流程**（步骤、落地判断与实测 → screen.md「1. 打开」和「3. 三种落地检查」）。
 - 若 MCP 调用返回 -32603 → 原样重试一次。仍失败则去 [exception.md](exception.md) 的故障排查表。不要绕过连接器直接调用平台（SKILL.md §3 原则 5）。
 
 ## 2. 能力总览与何时调用
+
+- **服务端技能目录检索 `ifs_skill_search`（没显式 @ 技能时每次都查，与本地候选综合选最优）**：入参 `keyword`（按技能名 / 描述模糊匹配，不区分大小写，不传返回全量）、`type`（可选 `image` / `video`，按产出类型过滤）；返回 `skills[]`，每项含 `name` / `description` / `type`。用法：拿需求核心词搜（如「试穿」「海报」「故事板」）→ 从结果里选一个 `name` → 作为 `ifs_canvas_create` 的 `skill` 参数传入；据此即可直接执行任务，也可回答「平台有没有某功能」这类咨询。**技能只有显式带 `skill` 才会激活**——与本地候选综合后两边都不贴合，`create` 才不带 `skill` 走通用生成。**运行时探测 + 降级**：本会话工具面列不出一等工具 `mcp__iconfont-ifs__ifs_skill_search` 时跳过检索，直接按不带 `skill` 的通用口径继续，既不判「功能尚未就绪」，也不凭记忆编 `skill` 名（索引外的名只有用户明确给出才照传）。
 
 - **方法列表和参数 schema 由 tools/list 原生提供。本文档里的每个方法 / 字段列表都不是穷举**（连接器携带每个方法及其用途。在 Codex 会话里，读取它们的方式是本会话工具列表中的一等工具 `mcp__iconfont-ifs__<method>`。它们的输入 schema 由宿主的 tools/list 原生提供；见 §1「调用形态与参数形态」）。平台**持续增加方法**。本文档**不维护工具面**。连接器增减方法时，本文档不随之更新（与 CONNECTORS.md 措辞相同）。§1「字段白名单」只是用来拦住幻觉参数的实测快照，不是能力边界。**以现场 schema 为准。** **本文档没提到的方法 ≠ 不能用，更 ≠「功能尚未就绪」。** 对这里没列出的任何方法（包括平台新加的），始终从本会话工具列表读取完全限定名，按该方法的现场 inputSchema 组装参数，直接调用。「功能尚未就绪」只表示**现场方法面真的没有该方法**。不表示本文档漏写了它。
 - 需要某项能力时（画布历史 / 素材库 / 灵感 / 算力 / 充值入口这类管理类查询），跟随会话里实际挂载的方法：**有就直接用**（用户问怎么充值 → 同一条回复里同时写算力充值和兑换码充值；只有算力页未完成，细节在 user.md；算力充值若存在 `ifs_recharge`，调用它取得入口链接；参数和返回遵循现场 schema；用户本人完成支付）。**没有 → 明文告诉用户「功能尚未就绪」**（各模块措辞 → asset.md / user.md / help.md）。不要打开平台页面替他们查。不要编造数据。
@@ -126,13 +129,13 @@ Codex 用连接器 OAuth 管理 iconfont-ifs 的授权（`.mcp.json` 的 `oauth_
 **花括号是平台配置占位符**（单一来源 config/platform.json，会话开始时注入；若注入缺失，自行读该文件，SKILL.md §1「配置读取降级」；输出给用户前替换成注入值；不要把花括号原样输出）：
 
 > IFS 连接器尚未完成授权。接下来两步需要你自己做：
-> 1. 打开 {host.name}「{host.connector_entry}」，找到 **iconfont-ifs**（if Studio AI 智能创作）条目，点击「{host.authorize_button}」
+> 1. 打开 Codex「设置 → 插件与连接器（Plugins & Connectors）」，找到 **iconfont-ifs**（if Studio AI 智能创作）条目，点击「授权 / 连接 / Enable」
 >    — 浏览器会打开 IFS 授权页（第 2 步，授权页，已经自己弹出来了；你不需要输入地址——平台域名在对内版与对外版之间不同，也不会给用户具体地址）；
 > 2. 用你的 IFS 平台账号登录，核对账号正确，并点击「**同意授权**」。完成后说一声，
 >    或在下面的选择框里选「已完成连接器授权」。我会立刻复查并继续。
 >
 > 授权页上的登录和同意必须由你点击。我不能替你登录或点击授权。
-> 注意：连接器列表里**没有 iconfont-ifs**，表示插件未安装，或安装后没有重启 {host.name}（连接器列表是启动时的快照）。
+> 注意：连接器列表里**没有 iconfont-ifs**，表示插件未安装，或安装后没有重启 Codex（连接器列表是启动时的快照）。
 > 重启后再看一次。授权会保持。复查通过后，会切回主通道并继续创作。
 
 | 用户选择 | 处理 |
@@ -223,7 +226,7 @@ Codex 用连接器 OAuth 管理 iconfont-ifs 的授权（`.mcp.json` 的 `oauth_
 
 便利层保持这套措辞：
 
-- **两个阶段**：`canvas run --create-only` 立即返回 `status=created` 加上 `canvas_id` / `session_id` / `canvas_url`（立刻出示画布链接——去掉 `sessionId`，`?` 之后填入整段标准后缀 `{canvas_link.query_suffix}`；见 §1 / screen.md「4. 地址来源」——并保留这些 ID）→ `canvas poll` 阻塞到完成。简单情况可以一步跑完。
+- **两个阶段**：`canvas run --create-only` 立即返回 `status=created` 加上 `canvas_id` / `session_id` / `canvas_url`（立刻出示画布链接——去掉 `sessionId`，`?` 之后填入整段标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`；见 §1 / screen.md「4. 地址来源」——并保留这些 ID）→ `canvas poll` 阻塞到完成。简单情况可以一步跑完。
 - **多词旗标始终是 kebab-case**（`--canvas-id` / `--save-dir`）。禁止下划线（会报 unknown flag）。
 - **交互状态是正常分支（退出码 0，不是错误）**：每当一轮 poll / run 返回的 `message` / `new_messages` 有新内容，立即按原意转述进对话（去重；过程项转成大白话进度）。`summary_feedback` → **先在对话里转述 `planning_text`** 并列出建议编号，然后继续对话发出确认（**禁止反复 poll**）。`ask_user` → **先在对话里呈现表单标题 / 描述 / 字段**，再按 §4.2 create 那一行回填表单（便利层写 form.json 并使用 `--response-blocks-file`）。`done` → 先回显 `message` / 摘要，再出示产物。`quota_exceeded` → **先查余额并复查**（`ifs mcp call ifs_balance --args '{}'`；判断措辞 → user.md）再决定：不够 → 转述额度通知加上充值入口（优先用返回里的链接；没有则调用 `ifs_recharge` 去取）并且不要重试；够 → 在原会话上继续；`timeout` → **不是终态**：加大 `--timeout` 并继续 poll 原会话，直到 done / error / quota / cancel。不要把消息再发一遍。不要提前结束。不要问用户要不要继续等。
 - **本地文件**：主通道和直通层上的参考素材**必须先上传拿到 URL，才能进入 create**（chat.md 阶段 ①「先上传」；禁止把本地路径直接传给 create）。本地文件默认用 `data_base64` + `filename` 经 `ifs_canvas_upload` 上传（§1 / §4.2；现场工具面有 `ifs_canvas_upload_ticket` 时也可以换票据得到 `upload_id`；没有是正常的，不是阻碍）。便利层的 `--image` 可以直接上传本地路径（本地路径或 URL 都可以；相当于先上传再提交）。要单独拿到 URL，用 `ifs upload`（注意它同样受上面的凭证路径拆分约束）。

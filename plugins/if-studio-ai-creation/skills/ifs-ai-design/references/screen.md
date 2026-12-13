@@ -8,33 +8,44 @@
 - **本模块是应用内浏览器操作的唯一入口**：其他模块只决定打开哪一页。如何打开、如何聚焦、如何检查落点、如何读取页面、碰到墙时做什么，都遵循本文件。
 - **打开 ≠ 打印一个链接**：交出一条地址链接并不完成一次外挂屏操作。链接只是路径被堵住时的回退（见 5）。
 - **给用户的文案不出现画布链接（用户于 2026-11-26 设定）**：打开成功之后不要打印链接。交付、进度和结果说明里不要写「打开画布继续编辑」「查看画布」，也不要贴 `canvas_url`。续改只说去右侧画布。面板没打开时同样不贴原始画布地址（见「5. 面板打不开时」）。
-- **只做对话呈现；不要解释**：给用户的回复只说「画布已打开」/「结果已更新」这类进度。**不要解释地址参数、WebSocket、刷新或浏览器机制**（话术边界 → [chat.md](chat.md)「用户看到的」）。
-- **画布地址有标准形态**：每当打开画布页或输出画布链接时，在 `?` 之后**整段复制** `{canvas_link.query_suffix}`（标准画布链接后缀，由上面的平台配置块注入：平台的固定参数组 + `title=<URL 编码后的明文标题>` + `from=<流量归源>`，由 hook 组装并注入；不要逐个参数重建），并且**不要包含 `sessionId`**
+- **只做对话呈现；不要解释**：给用户的回复只说「画布已打开」/「结果已更新」这类进度（「已打开」只用于核验过的通道 1；通道 2 的 queued 用「正在右侧画布打开」）。**不要解释地址参数、WebSocket、刷新或浏览器机制**（话术边界 → [chat.md](chat.md)「用户看到的」）。
+- **画布地址有标准形态**：每当打开画布页或输出画布链接时，在 `?` 之后**整段复制** `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`（标准画布链接后缀，本包打包时已固化为字面串：平台的固定参数组 + `title=<URL 编码后的明文标题>` + `from=<流量归源>`；会话启动注入若给出不同现值，以注入值为准；不要逐个参数重建），并且**不要包含 `sessionId`**
   （面板参数隐藏会话面板 / 左侧栏 / 顶栏；`top_actions` 是平台的顶栏动作参数；`zawarudo_*` 是平台的画布交互开关——数量和取值跟随 config/platform.json 里的 `canvas_link.fixed_params`；本文件不硬编码字面量——于是外挂屏只显示画布本身；`title` 是平台的画布页标题参数，用户于 2026-10-27 设定，链接使用 URL 编码后的值；`from` 标记这次访问来自本宿主 / 插件；三者都由 hook 按 config/platform.json 的 `canvas_link` 段当场组装；没有会话时，页面是该画布的最新会话）。
   工具返回的 `canvas_url` 按同样方式整形。形态与规则，包括后缀取值从哪来，在「4. 地址来源」。
 - **怎么做与何时做**：本模块定义如何打开。何时打开在 [chat.md](chat.md)（在阶段 ① 打开；**从打开直到任务结束都不要 reload**——页面 WebSocket 实时更新；**轮询期间也不要碰浏览器**；频率红线在「2. 激活并查看」末尾）。
 
-**打开画布页之前先换取授权链接（用户于 2026-10-22 设定）**：「4. 地址来源」得出标准形态的画布地址之后，调用连接器 `ifs_canvas_authorize { "canvas_url": "<standard-form canvas address>" }`，换取 `login_url`。**应用内浏览器打开 `login_url`**。它是 iconfont 主站上的一条登录深链：若用户已经登录，打开它**直接跳进画布**；若没有，先出现登录页，登录成功后**自动跳回该画布**（这就跳过了「落在登录页，再让用户从头找到画布」）。`login_url` 只是浏览器导航目标。**不要把它打印进对话**。给用户的文案也不要贴画布链接（见 5）。
+**打开画布页之前先换取授权链接（用户于 2026-10-22 设定）**：「4. 地址来源」得出标准形态的画布地址、并通过「1. 唤起」步骤 1 的**唤起前硬自检**（无 `sessionId` + `?` 后整段标准后缀）之后，调用连接器 `ifs_canvas_authorize { "canvas_url": "<standard-form canvas address>" }`，换取 `login_url`。**应用内浏览器打开 `login_url`**。它是 iconfont 主站上的一条登录深链：若用户已经登录，打开它**直接跳进画布**；若没有，先出现登录页，登录成功后**自动跳回该画布**（这就跳过了「落在登录页，再让用户从头找到画布」）。`login_url` 只是浏览器导航目标。**不要把它打印进对话**。给用户的文案也不要贴画布链接（见 5）。**传入地址 = 回跳地址**：`login_url` 把传入地址整串原样编码进重定向链——裸地址进、裸地址回，画布带着会话面板 / 左侧栏 / 顶栏整个打开，回跳后补不回参数；自检没过先回「1. 唤起」步骤 1 整形，不要换取。
 若工具未挂载、调用报错（重试一次后仍然失败），或降级期间的实时方法面没有该方法（用 `ifs mcp tools --json` 检查；若在，用 `ifs mcp call ifs_canvas_authorize` 以同名调用），**不要卡住**：直接打开标准形态的画布地址，并用「3. 落点三判」处理落点。
 
-> 工具来源（Codex）：画布呈现走 **Codex 应用内浏览器**，由 Browser 插件提供（`cua_repl`：`cua.getTab({url})` 获取或复用一个标签页，`cua.createBrowserTab('iab', url, {visible:true})` 打开，`tab.screenshot()` / 读取）或由 `mcp__codex_app__open_in_codex` 提供（浏览器目标，`{type:"browser", url}`）。下面的 `list_pages` / `select_page` / `navigate_page` / `evaluate_script` / `take_screenshot` 以及其余名称，是**本会话实时工具的示意名**（概念动作：列出页面 / 聚焦 / 导航 / 读取 / 截图）。**它们不是 Codex 的字面方法名。** 行动之前，阅读本会话的工具列表，看实际提供了哪一族浏览器工具，并用那些实时名称和 schema 操作。概念步骤保持不变：匹配并聚焦，没有匹配再导航，然后检查落点。
+> 工具来源（Codex）：画布呈现走 **Codex 应用内浏览器**，有两条独立通道，**先探测、可观察通道优先**：
+> 1. Browser 插件 `cua_repl`（**可观察通道，优先**）：**挂没挂上只看一次只读盘点的返回**——`cua.getState()` / `cua.listBrowsers()` 的 `browsers[]` 里**存在 `iab` 条目**（`id` 或 `type` 为 `iab`）才算挂上（只读盘点，不算浏览器动作）。挂上时的唤起：`cua.getTab({url})` 命中已有标签页则聚焦复用，否则 `cua.createBrowserTab('iab', url, {visible:true})` 打开。这条通道能读标签、截图、核验落点——唤起结果可证实。**`browsers[]` 为空、`errors` 报「Local browser access is unavailable for this chat」、或只有 `chrome` / `edge` / `dot` / 扩展条目 → 通道 1 没挂上**：`cua_repl` 这个工具本身能调用**不算**挂上。切通道 2，不直接判死，**也不要退回去用 Computer Use 驱动用户桌面上的浏览器**（红线见下面「只用应用内浏览器」）。
+> 2. `mcp__codex_app__open_in_codex`（**提交式通道，读不了页面**）：只传一个 `target` 参数，例如 `{ "target": { "type": "browser", "url": "<login_url 或整形后的画布地址>" } }`。宿主对参数严格——额外塞 `placement`、说明文字等字段会被判为无效参数，只给 `target` 就行。**返回 `queued` 只表示"已提交给宿主排队"，不表示画布已经显示**：宿主在部分版本上有已知缺陷：即使线程已可见，操作也可能长期停在 queued、右侧面板只出一个空标签。调用返回成功不等于唤起成功——这一通道下没有落点三判可做，成功状态一律记为「已提交、未核验」；不要凭一条 queued 就断言「画布已打开」，也不要在同一轮反复重发（面板已有同一页面时可再带 `tabId` 聚焦，但通道 2 读不到 tabId，除非通道 1 顺带取到过）。
 >
-> **唤起必须真正调用一个浏览器工具**（Codex：若 `cua.getTab({url})` 命中已有标签页，聚焦并复用；若没有，用 `cua.createBrowserTab('iab', login_url, {visible:true})` 打开；或使用 `open_in_codex` 的浏览器目标）。在回复里写「画布已打开」不算数。若该浏览器工具族在工具列表里不明显，仍然发出一次取标签 / 列页面调用以确认。只有宿主明确没有应用内浏览器能力时，才按「5. 面板打不开时」用一句话说明，不要贴画布链接。若同一画布的标签页已经存在，聚焦它。若没有，打开 `login_url`（若拿不到 `login_url`，使用整形后的画布地址；不要打开原始的 `canvas_url`）。若导航报告某个参数无法识别，按错误改一次再发；地址保持不变。两次尝试都打不开之后，用一句话说明面板没打开，不要贴画布链接。
+> 下面的 `list_pages` / `select_page` / `navigate_page` / `evaluate_script` / `take_screenshot` 以及其余名称，是**本会话实时工具的示意名**（概念动作：列出页面 / 聚焦 / 导航 / 读取 / 截图）。**它们不是 Codex 的字面方法名。** 行动之前，阅读本会话的工具列表，看实际提供了哪一族浏览器工具，并用那些实时名称和 schema 操作。概念步骤保持不变：匹配并聚焦，没有匹配再导航，然后检查落点。
+> 通道 1 在 Codex 上的实际调用（`cua_repl`，**一律限定 `iab`**）：列页 = `await cua.listTabs({ browser: 'iab' })`；聚焦 / 复用 = `await cua.getTab(tabId, { browser: 'iab' })` 或 `await cua.getTab({ url })`；导航 = 该标签页的 `goto(url)`；新建 = `await cua.createBrowserTab('iab', url, { visible: true })`；读页面与核验落点 = `getAXState()` / `getScreenshot()`。字面方法名以 `await cua.getBrowser({ id: 'iab' })` 当场返回的文档为准，**不要照着本文的示意名去调一个不存在的工具**。
 >
-> **只用一条通道**：画布呈现只用 **Codex 应用内浏览器**。**不要使用驱动用户日常 Chrome 的扩展通道**（Computer Use / 用户的真实浏览器）。若碰到硬墙，按「5. 面板打不开时」说明，不要贴画布链接。不要改去用户的真实浏览器。
+> **唤起必须真正调用一个浏览器工具**（Codex：先探 `cua_repl`——`cua.getState()` 的 `browsers[]` 里能看到 `iab` 就按步骤 1–6 打开并核验落点；没有 `iab` 条目或报 Local browser access is unavailable，才调用一次 `open_in_codex`（只传 `target`={type:"browser",url}，宿主自行打开或复用该页，结果为「已提交、未核验」档话术，见下）。反过来 `open_in_codex` 不在工具列表或报无效参数时，切回 `cua_repl` 重试一次——**重试仍然只允许面向 `iab`**。在回复里写「画布已打开」不算数；**只有可观察通道核验过标签 / 落点，才算"已打开"**——一条 queued 只能支撑「正在右侧画布打开」的说法。若该浏览器工具族在工具列表里不明显，仍然发出一次取标签 / 列页面调用以确认。只有两条通道都失败，或宿主明确没有应用内浏览器能力时，才按「5. 面板打不开时」用一句话说明，不要贴画布链接。若同一画布的标签页已经存在，聚焦它。若没有，打开 `login_url`（若拿不到 `login_url`，使用整形后的画布地址；不要打开原始的 `canvas_url`）。若导航报告某个参数无法识别，按错误改一次再发；地址保持不变。两次尝试都打不开之后，用一句话说明面板没打开，不要贴画布链接。
+>
+> **只用应用内浏览器，禁止系统浏览器（2026-12-09 复发）**：画布呈现只用 **Codex 应用内浏览器**（本会话右侧面板里的 @Browser，宿主标识 `iab`）——也就是 `open_in_codex` 的 browser target，和 `cua_repl` 里**面向 `iab`** 的那部分。注意 `cua_repl` 本身就是宿主的 Computer Use 接口，它同时能碰到用户桌面上的真实浏览器，所以「通道 1 没挂上」**绝不等于**「改用 Computer Use 开浏览器」。以下一律禁止：
+> - `cua.getApp("Google Chrome" / "Safari" / "Chrome" …)` 去打开或操作桌面浏览器；`cua.createBrowserTab(...)` 传 `iab` 以外的 browserId（`chrome` / `edge` / `dot` / 扩展通道）；在用户真实浏览器窗口里做任何 UI 动作。
+> - Shell 打开 URL：`open <url>` / `open -a …` / `xdg-open` / `start` / `osascript … open location`（`open` 只用于阶段 ⑤ 播放**本地**音频 / 视频文件，不用于画布地址和 `login_url`）。
+> - 用远程网页抓取 / 截图代替画布呈现。
+> 通道 1 探测不通过就只走通道 2；两条都不通就按「5. 面板打不开时」一句话说明，不要贴画布链接。**若唤起后拉到前台的是用户桌面的浏览器窗口，就是走错了通道：立刻停下，按「5. 面板打不开时」说明，不要在错误的窗口里继续操作。**
 
 ## 1. 唤起
 
 打开一个页面。
 
-1. 决定地址——见「4. 地址来源」。用你拿到的那个（画布页按标准形态在 `?` 之后拼上整段标准后缀 `{canvas_link.query_suffix}`，并去掉 `sessionId`）。
+**通道选择（可观察优先，判据只认 `iab`）**：先做一次只读盘点 `cua.getState()` / `listBrowsers`（不移动页面，**不算浏览器动作**、不违反频率红线）。`browsers[]` 里有 `iab` 条目 → 通道 1 挂上，按步骤 1–6 执行：匹配、聚焦、导航、落点三判齐全，唤起结果可证实。`browsers[]` 为空、`errors` 报「Local browser access is unavailable for this chat」、或只有 `chrome` / `edge` / `dot` / 扩展条目 → 通道 1 不可用，**到此为止，不要再拿 Computer Use 试真实浏览器**，改走 `open_in_codex`：一次调用只传 `target`={type:"browser",url}，匹配与聚焦交给宿主，不需要步骤 2/3 的列页与匹配，步骤 4 的授权链接换取仍在调用之前，步骤 5 的导航就是这一次调用；该通道读不了页面，`queued`/成功只算「**已提交**」——话术用「正在右侧画布打开」，不做落点三判（也无从做），同一轮不要反复重发。**补唤起**：后续该任务再出现 `created`、或用户反馈"没看到画布"时，重新探测两条通道并补一次唤起（这属于修复一次失败的唤起，不算重复浏览器动作，每个任务最多补一次）。
+
+1. 决定地址——见「4. 地址来源」。用你拿到的那个（画布页按标准形态在 `?` 之后拼上整段标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`，并去掉 `sessionId`）。**唤起前硬自检（门禁）：地址 `?` 之后必须已带整段标准后缀；禁止用不带标准后缀的裸地址打开画布——文档里若仍是占位符（hooks 未注入且包内未固化的异常态），先读插件根目录 config/platform.json 的 `canvas_link` 段现场拼装（口径 → SKILL.md §1 配置读取兜底），拼好再打开**。
 2. `list_pages` 列出已经打开的页面（取 `pageId` + URL）。
 3. 按 URL 匹配（两级）：
    - URL 完全相同 → `select_page { "pageId": <id>, "bringToFront": true }` 聚焦，**并在此停止**（不要换取授权链接，不要导航，不要重新加载）。
    - URL 不同但包含同一个关键 ID（例如 canvas_id；规则在「4. 地址来源」）→ 视为同一页：先 `select_page` 聚焦，然后用步骤 5 在该标签页上改地址。
-4. **画布页先换取授权链接**（只有当你在步骤 5 真的要导航时；一次导航，一次获取；若命中已有标签页且只聚焦 → 不要获取）：
+4. **画布页先换取授权链接**（只有当你在步骤 5 真的要导航时；一次导航，一次获取；若命中已有标签页且只聚焦 → 不要获取；**传入的必须是步骤 1 唤起前硬自检通过的整形地址——自检没过先回步骤 1 整形，禁止把不带标准后缀的裸地址交给 authorize**）：
    `ifs_canvas_authorize { "canvas_url": "<the standard-form address shaped in step 1>" }` → 用返回的 `login_url` 作为步骤 5 的导航地址。
-   - 传入的是**整形后的地址**：实测行为是 `login_url` 把整个地址（当时包含面板参数和 `from`）编码进重定向链，登录后原样跳回。后来增加的 `top_actions`、`zawarudo_*` 和 `title` 是同一个完整地址的一部分，并随同一机制一起走。
+   - 传入的是**整形后的地址**：实测行为是 `login_url` 把整个地址（当时包含面板参数和 `from`）编码进重定向链，登录后原样跳回。后来增加的 `top_actions`、`zawarudo_*` 和 `title` 是同一个完整地址的一部分，并随同一机制一起走。**传裸地址就回裸地址**（事故 2026-12-10：hooks 未启用时把 `created` 返回的裸 `canvas_url` 直接交给 authorize，画布整屏打开）——所以步骤 1 的唤起前硬自检必须在换取之前完成。
    - 返回里的 `message` / `hint` 描述重定向行为（已登录：直接跳到画布；万相账号尚未绑定：先到绑定页，再跳回；阿里域账号由主站引导到内网版）。**内部信息。不要放进对话。**
    - `login_url` 的域名是**主站登录域名**。它与画布域名不同，并在内外部版本之间变化。**只用工具的返回值。不要自行组装，也不要硬编码。**
    - 工具未挂载 / 调用失败（-32603 重试一次后仍然失败）/ 降级的 `ifs mcp tools --json` 没有列出该方法 → 跳过这一步。步骤 5 直接使用步骤 1 的地址。
@@ -62,7 +73,7 @@
 > `performance.getEntriesByType('navigation')[0].type` 只反映一次**完整文档加载**（reload / navigate）。SPA 路由变化不会更新它。可以用它证明「一次 reload 确实发生了」。不能用它判断你在哪条路由上。
 
 **刷新频率红线（防止页面闪烁；2026-10-16 来自用户反馈的实测；2026-10-19 收紧）**：在一次生成任务内，浏览器动作**最多一次且必须一次**——
-发消息之后的 `created` 唤起（换取授权链接后导航一次，或聚焦并复用已有标签页）就是那一次。「最多一次」封住上限（不要一遍遍导航或聚焦）。它不允许零次（不要因为任务复杂、有多轮确认，或任何类似理由而跳过第一次打开）。`in_progress` 轮询期间以及 `done` 之后，**不要再碰浏览器**
+发消息之后的 `created` 唤起（换取授权链接后导航一次，或聚焦并复用已有标签页）就是那一次（补唤起例外：按「通道选择」修复一次未落地唤起时，允许再动一次）。「最多一次」封住上限（不要一遍遍导航或聚焦）。只读盘点（`cua.getState()` / `listBrowsers` / `listTabs`）不移动页面，不算浏览器动作，随时可用于核验。它不允许零次（不要因为任务复杂、有多轮确认，或任何类似理由而跳过第一次打开）。`in_progress` 轮询期间以及 `done` 之后，**不要再碰浏览器**
 （不要 reload / 不要导航 / 不要反复 `select_page` 聚焦）：进度和结果由页面 WebSocket 实时呈现。每一次聚焦也会把浏览器窗口拉到前面；反复聚焦就是用户看到的「闪烁」。Reload 还会重置用户已经调整过的缩放和视图。
 同一页面需要不同地址时，优先用 `select_page` 聚焦并复用。不要对同一地址再次 `navigate_page`。
 
@@ -100,24 +111,24 @@ navigate 打开页面之后必需。先判断落点，再碰页面元素。
 
 按优先级取地址：
 
-1. 工具返回的 URL（例如 `canvas_url`）→ **把画布页整成下面的标准形态**：去掉 `sessionId`，并在 `?` 之后填入整段标准后缀 `{canvas_link.query_suffix}`（固定参数组以及 `title` 和 `from` 都在里面；取值在下面的标准形态说明里）。其他每一个键保持原值。不要重复添加，也不要重排。非画布页原样使用：不要拼接，也不要加参数。
+1. 工具返回的 URL（例如 `canvas_url`）→ **把画布页整成下面的标准形态**：去掉 `sessionId`，并在 `?` 之后填入整段标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`（固定参数组以及 `title` 和 `from` 都在里面；取值在下面的标准形态说明里）。其他每一个键保持原值。不要重复添加，也不要重排。非画布页原样使用：不要拼接，也不要加参数。
 2. 用户给的地址 → 原样使用（画布页上，只补齐缺失的固定参数和配置参数（`title`、`from`）；**不要动用户带上的 `sessionId`**——他们可能就是要那个会话）。
 3. 只剩下一个 `canvas_id` → 这时才构造深链。形态如下。花括号里的值来自注入会话的平台配置（config/platform.json）。domain 为空时，优先复用这次已经打开的平台页的域名（同源拼接）。若本会话还没有打开过平台页，从连接器注册配置推断（mcp.json 里的 url）。不要硬编码，也不要编造。
 4. 任何其他形态 → 不要编造。改走**页内导航**（见下），或平实说明并引导用户从平台主页进入。
 
 **灵感案例地址（`ifs_inspirations` 返回的 `canvas_url`，2026-10-23 实测）**：按第 1 项整形，但两种卡片形态不同——
 
-- `design`（图像设计）卡片 → `/#/canvas/<canvas_id>`：画布页。拼上整段标准后缀 `{canvas_link.query_suffix}` 并去掉 `sessionId`（授权链接跳回后实测：左侧面板容器收窄到 16px，页面标题是 if Studio，`canvas` 元素存在并正常渲染；案例节点画在画布上，DOM 没有节点文本——**不要用 innerText 判定「页面是空的」**）。
+- `design`（图像设计）卡片 → `/#/canvas/<canvas_id>`：画布页。拼上整段标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex` 并去掉 `sessionId`（授权链接跳回后实测：左侧面板容器收窄到 16px，页面标题是 if Studio，`canvas` 元素存在并正常渲染；案例节点画在画布上，DOM 没有节点文本——**不要用 innerText 判定「页面是空的」**）。
 - `video`（视频创作）卡片 → `/#/video/<canvas_id>`：案例回放页。**返回地址原样使用，不要加标准后缀**（实测：该路由没有 `LeftPanelPosition` 容器；正文直接是完整流程文本：用户输入 → 素材分析 / 创意框架 / 关键元素描述 / 视频创意方案 → 分镜脚本，2786 个 DOM 节点）。`ifs_canvas_authorize` 也会为这类链接签发 `login_url` 并保持输入原样（实测），但因为参数在该路由上没有匹配的容器，对话里打印的地址使用返回值。
 - 保留工具返回里的域名（它已经包含平台环境）。**不要改写，不要拼接，也不要硬编码。**
 
 **画布深链的标准形态**（每一次画布页打开和每一条你输出的画布链接都用它）：
 
 ```
-{platform.domain}/#/canvas/<canvas_id>?{canvas_link.query_suffix}
+https://ifs.iconfont.cn/#/canvas/<canvas_id>?session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex
 ```
 
-- **整段复制标准后缀 `{canvas_link.query_suffix}`。不要逐个参数重建**：取上面平台配置块注入的字符串，「画布链接标准后缀 query_suffix=…」，放在 `?` 之后。hook 按 config/platform.json 的 `canvas_link` 段当场组装（`fixed_params` + `&title=<URL 编码后的明文标题>` + `&from=<from>`）。编码和拼接由程序完成。**配置文件和本文档都不存放后缀或编码的字面副本**（抄下来会漂移）。改配置并重启，整条链生效。每一段的含义：
+- **整段复制标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`。不要逐个参数重建**：取上面平台配置块注入的字符串，「画布链接标准后缀 query_suffix=…」，放在 `?` 之后。该字面串由 build.sh 打包时按 config/platform.json 的 `canvas_link` 段组装并写进本文档（`fixed_params` + `&title=<URL 编码后的明文标题>` + `&from=<from>`），编码与拼接由程序完成，包内文档即权威现值。会话启动注入若给出不同现值（开发期直改配置的例外），以注入值为准；两处都拿不到时按 SKILL.md §1 兜底读插件根目录 config/platform.json 现场拼装。**禁止用不带标准后缀的裸地址打开画布。** 改配置后需重新打包并重装，整条链生效。每一段的含义：
   - **固定参数组**（`fixed_params`；取值和顺序整体跟随 config/platform.json 里的 `canvas_link.fixed_params`；本文档不逐个参数硬编码）：三个面板参数（隐藏会话面板 / 左侧栏 / 顶栏）+ `top_actions`（平台的顶栏动作参数，用户于 2026-10-20 设定）+ `zawarudo_*` 画布交互开关（平台的画布交互开关，用户于 2026-10-22 设定）：
     于是外挂屏只显示画布本身，呈现保持干净，也少一次误点平台控件的机会（禁区在「6. 页内读取与操作」）。
   - `title` = **画布页标题参数**（平台的画布标题措辞，用户于 2026-10-27 设定）：在后缀内部它已经是明文标题的 URL 编码形式（原始空格或中文会让 Markdown 链接解析失败，并截断导航参数）。
@@ -140,7 +151,7 @@ navigate 打开页面之后必需。先判断落点，再碰页面元素。
 > **参数只在整页加载时读取**：在同一画布路由内只改 hash 查询串（`navigate_page {type:"url"}`）不会重新读取它们。实测：从带参数的地址导航到不带参数的地址之后，DOM 元素数和正文文本完全没有变化（都是 111）。差异只在 `reload` 之后出现（148 ↔ 113）。
 > 所以打开时直接使用标准形态地址（从另一条路由进入画布是一次整页加载，参数一次到位）。**不要只为了加参数而 reload**（打开后不要刷新；见「2. 激活并查看」）。
 
-**已实测可用的 IFS 路由**：`#/`（主页，包括「灵感发现」案例流）、`#/resources`（素材库：过往创作 / 过往上传 / 可切换到项目视图）、`#/skills`（技能中心；SPA 自己会追加 `?tab=official`）、`#/canvas/<canvas_id>`（画布，`?` 之后带整段标准后缀 `{canvas_link.query_suffix}` 且不带 `sessionId`；见上）、`#/video/<canvas_id>`（灵感画廊视频卡片的案例回放页，2026-10-23 实测，不加参数；见「灵感案例地址」）。不要猜测这份列表之外的路由。
+**已实测可用的 IFS 路由**：`#/`（主页，包括「灵感发现」案例流）、`#/resources`（素材库：过往创作 / 过往上传 / 可切换到项目视图）、`#/skills`（技能中心；SPA 自己会追加 `?tab=official`）、`#/canvas/<canvas_id>`（画布，`?` 之后带整段标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex` 且不带 `sessionId`；见上）、`#/video/<canvas_id>`（灵感画廊视频卡片的案例回放页，2026-10-23 实测，不加参数；见「灵感案例地址」）。不要猜测这份列表之外的路由。
 
 **页内导航（当你不会编造地址时的替代）**：先按「1. 唤起」打开主页 → `take_snapshot {filePath}` 并落盘 → Grep 目标链接的 `uid` → `click { uid }`。`click` 的返回文本说明是否发生了导航（`Page navigated to …`）。导航之后，用「3. 落点三判」复查。
 

@@ -58,7 +58,7 @@
 
 **画布地址整形**（示例地址来自工具返回；按 [screen.md](screen.md)「4. 地址来源」处理；不编造，不改域名）：
 
-1. `design` 卡片返回 `#/canvas/<canvas_id>` → 画布页。按标准形态处理：丢掉 `sessionId`，在 `?` 后填入整段标准后缀 `{canvas_link.query_suffix}`（含固定参数组，再加上 `title` 和 `from`）
+1. `design` 卡片返回 `#/canvas/<canvas_id>` → 画布页。按标准形态处理：丢掉 `sessionId`，在 `?` 后填入整段标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`（含固定参数组，再加上 `title` 和 `from`）
 2. `video` 卡片返回 `#/video/<canvas_id>` → 案例回放页。**返回值原样使用。** 不加面板参数，也不加 `title` 或 `from`（实测：该路由没有左侧面板容器；正文直接是全过程文本：用户输入 → 素材分析 / 创意框架 / 关键元素描述 / 视频创意方案 → 分镜脚本。这就是「打开就能看到具体内容」的那一页。细则与实测 → [screen.md](screen.md)「灵感案例地址」）
 3. 域名保持工具返回的原值。不写死。不拼接。只剩下 `canvas_id` 时，才按 screen.md 拼深链
 

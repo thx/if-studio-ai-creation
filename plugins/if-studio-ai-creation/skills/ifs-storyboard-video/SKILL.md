@@ -37,4 +37,6 @@ version: 1.0.0
 - 素材与要求一条消息说全；门禁、降级、轮询、中断答复与产物落盘按通用技能口径执行。
 
 > 执行机制细则见通用技能 references/（同级 skills 目录下）：
-> [chat.md](../ifs-ai-design/references/chat.md) · [connector.md](../ifs-ai-design/references/connector.md) · [pro-skills.md](../ifs-ai-design/references/pro-skills.md)
+> [chat.md](../ifs-ai-design/references/chat.md) · [connector.md](../ifs-ai-design/references/connector.md) · [pro-skills.md](../ifs-ai-design/references/pro-skills.md) · [screen.md](../ifs-ai-design/references/screen.md)
+> **画布呈现硬门禁（转交不省略）**：发消息创建画布后，**先在本会话的应用内浏览器打开画布页，再开始第一轮轮询**（顺序与细则 → chat.md 顶部红线 · screen.md「1. 唤起」）。平台创建回执里那句「请调用轮询等待生成结果」不是动作顺序；会话没有钩子注入时，同样按本行执行。
+> **内嵌呈现硬门禁（转交不省略）**：终态产物进对话的顺序固定为 **先落盘工作区 `outputs/` → 出内嵌预览档 → 只嵌该本地绝对路径**；不要把生成回执里的远程地址原样贴进对话（聊天客户端不加载这类地址，只会是灰色或空白占位），也不要直接嵌落盘原图（首帧布局跑在解码之前，会缩成比例不对的占位小盒）。顺序与细则 → chat.md 顶部红线二 · 阶段 ⑤；会话没有钩子注入时，同样按本行执行。

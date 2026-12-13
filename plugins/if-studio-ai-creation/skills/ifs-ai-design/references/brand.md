@@ -85,7 +85,7 @@
 | 交互层 | 用户对话、项目与历史查看、算力和资产查询、品牌沟通（本模块）、用户帮助（使用指导与灵感） |
 | 应用层 — Codex | 本插件的技能 + 连接器 + hooks + 外挂屏（取到画布授权链接后，用应用内浏览器呈现画布页） |
 | 功能层 — 技能 | **多技能模式**：1 个通用技能「ifs-ai-design」（内含八个模块，SKILL.md 路由 + references/ 渐进加载，并兼作专业技能的任务代理）+ N 个专业技能（IFS 技能中心图像 / 视频 / 音频 / 数字人专项，各自有 `skills/` 目录和 SKILL.md，只准备业务规则和素材，执行交给通用技能；索引在 references/pro-skills.md） |
-| 连接层 — 连接器 | iconfont-ifs 连接器（插件 .mcp.json 里注册的 IFS 平台远程 MCP 服务，MCP over HTTP + OAuth；方法面以会话内 tools/list 实时为准：智能体对话（发消息 / 轮询 / 上传 / 模型清单）+ 画布授权链接 + 探活自检）承载服务请求和响应。Codex 自带的应用内浏览器（@Browser / open_in_codex browser）承载画布页呈现 |
+| 连接层 — 连接器 | iconfont-ifs 连接器（插件 .mcp.json 里注册的 IFS 平台远程 MCP 服务，MCP over HTTP + OAuth；方法面以会话内 tools/list 实时为准：智能体对话（发消息 / 轮询 / 上传 / 模型清单）+ 画布授权链接 + 探活自检）承载服务请求和响应。Codex 自带的应用内浏览器（cua_repl 可观察通道优先 / open_in_codex 提交式兜底，两条独立通道；queued 只算已提交）承载画布页呈现 |
 | 服务层 — IFS | 在线智能体服务 / 在线应用服务 / 账号授权服务 |
 | 数据层 — IFS | 技能中心 / 积分算力 / 资产库 / 灵感广场 / 账号中心 |
 

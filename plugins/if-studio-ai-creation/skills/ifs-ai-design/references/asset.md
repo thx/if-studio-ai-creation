@@ -14,7 +14,7 @@
 
 ## 回看画布（找画布 / 回看 / 续聊）
 
-1. **已有 `canvas_id` / `canvas_url`**（在台账或历史消息里）→ 直接用：要回看，按 [screen.md](screen.md) 打开**画布页**（画布页在外挂屏呈现范围内；地址按 screen.md「4. 地址来源」整形——丢掉 `sessionId`，在 `?` 后整段照抄标准后缀 `{canvas_link.query_suffix}`（由平台配置段注入；不要逐个重拼参数）。**打开之前，按 screen.md「1. 打开」先取授权链接**。同一张画布的标签已经打开时，只聚焦它；不要再开一次）。要「继续改」，在 chat.md 阶段 ① 续聊
+1. **已有 `canvas_id` / `canvas_url`**（在台账或历史消息里）→ 直接用：要回看，按 [screen.md](screen.md) 打开**画布页**（画布页在外挂屏呈现范围内；地址按 screen.md「4. 地址来源」整形——丢掉 `sessionId`，在 `?` 后整段照抄标准后缀 `session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1&title=if%20Studio%20%E8%AE%BE%E8%AE%A1%E4%B8%93%E5%AE%B6&from=codex`（由平台配置段注入；不要逐个重拼参数）。**打开之前，按 screen.md「1. 打开」先取授权链接**。同一张画布的标签已经打开时，只聚焦它；不要再开一次）。要「继续改」，在 chat.md 阶段 ① 续聊
 2. **没有 ID** → 查 `ifs_canvas_list`（只有三个参数：`keyword` 按画布名或画布 id 模糊过滤，`limit` 默认 20 / 上限 100，`cursor` 是从 1 递增的页码；返回按更新时间降序，带 id / name / thumbnail / time / 详情链接）。命中就按步骤 1。**方法未挂载 → 如实告诉用户功能尚未就绪**，并向用户要画布链接或 ID（拿到就按步骤 1）。**不编造路由，不编造画布清单，也不打开资产库这类管理页去翻。** 注意它**不收 `canvas_id`**（它查的是列表，不是单张画布；要按 id 找，把 id 放进 `keyword`）。
 3. 回看看到什么：画布页读取会话和产物（[screen.md](screen.md)「6. 页内读取与操作」）。对话里转述一份摘要加预览
 4. 用户想「继续改」→ 从画布页或台账取会话 ID → [chat.md](chat.md) 阶段 ① 续聊模式。拿不到会话 ID，就**只带画布 ID 继续**（默认取该画布的最新会话，chat.md 阶段 ①）

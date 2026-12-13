@@ -14,13 +14,14 @@
     "mcp_decl": "./.mcp.json"
   },
   "browser": {
-    "note": "Codex 宿主打开/呈现 IFS 画布页的通道是宿主自带的应用内浏览器（@Browser / in-app browser，经 Browser 插件的 cua_repl：cua.getTab({url}) 或 cua.createBrowserTab('iab', url, {visible:true})；也可经 mcp__codex_app__open_in_codex 的 browser target 打开）。画布深链先取 ifs_canvas_authorize 的 login_url 再交应用内浏览器导航。应用内浏览器不可用时降级为在对话内输出画布 URL 供用户点开，不改变生成链路。不要用远程 web 抓取代替画布呈现。",
+    "note": "Codex 宿主打开/呈现 IFS 画布页的通道只有宿主自带的应用内浏览器（iab，即本会话右侧面板里的 @Browser），两条独立通道，可观察的 cua_repl 优先。通道判据只认 iab：cua.getState() 返回的 browsers[] 里存在 iab 条目才算挂上；browsers[] 为空、errors 报 'Local browser access is unavailable for this chat'、或只有 chrome/edge/dot/扩展条目 → 通道 1 没挂上（cua_repl 这个工具本身能调用不算挂上），切 open_in_codex，不直接判死，也不要改用 Computer Use 去驱动用户桌面的浏览器。通道 1：cua.getTab({url}) 复用 / cua.createBrowserTab('iab', url, {visible:true}) 打开，能核验标签与落点。通道 2：mcp__codex_app__open_in_codex 是提交式兜底，只传 target={type:'browser',url}，额外字段（placement、说明文字）会被判无效参数；返回 queued 只表示已提交排队、不表示画布已显示（宿主已知缺陷可能停在 queued/空标签），此时话术用「正在右侧画布打开」，后续 created 或用户反馈时补唤起一次。红线：画布地址与 login_url 都只在应用内浏览器里打开——禁止 cua.getApp('Google Chrome'/'Safari')、禁止 createBrowserTab 传 iab 以外的 browserId、禁止 shell open/xdg-open/start/osascript 打开 URL（open 只用于播放本地音视频文件）。画布深链先取 ifs_canvas_authorize 的 login_url 再导航。两条通道都不可用时按 screen.md「5. 面板打不开时」一句话说明面板没打开、不贴画布链接，不改变生成链路。不要用远程 web 抓取代替画布呈现。",
     "channel": "in-app-browser",
+    "rule": "只用应用内浏览器（iab）：通道 1 = cua_repl 且只面向 iab（getState 的 browsers[] 里有 iab 条目才算可用）；通道 2 = open_in_codex 的 browser target。禁止用 Computer Use 驱动用户桌面的 Chrome / Safari，禁止 createBrowserTab 传 iab 以外的 browserId，禁止 shell open / xdg-open / osascript 打开画布地址或 login_url。两条都不通就一句话说明右侧面板没打开，不贴画布链接。",
     "primary_tools": [
       "cua_repl(createBrowserTab/getTab)",
       "open_in_codex(browser)"
     ],
-    "fallback": "对话内输出画布链接"
+    "fallback": "两条通道都不可用时：一句话说明右侧面板没打开（不贴画布链接，见 screen.md「5. 面板打不开时」）"
   },
   "platform": {
     "name": "IFS",
@@ -33,7 +34,7 @@
     "site": "https://www.iconfont.cn/"
   },
   "canvas_link": {
-    "note": "画布深链参数的单一配置源。fixed_params = 平台口径固定参数组（隐藏会话面板/左侧栏/顶栏 + 顶栏操作 + 画布交互开关，顺序固定、个数可增），技能文档只引用标准后缀 {canvas_link.query_suffix}、不写参数串字面值。from = 来源标注，平台侧用于流量归因（标明访问来自本宿主/插件；Codex 版取 codex）。title = 画布页标题参数，只存明文。链接里实际携带的是「标准后缀 query_suffix = fixed_params + &title=<title 的 URL 编码值> + &from=<from>」：拼接与编码都由程序完成不落副本——hooks session-start 注入时用 python urllib.parse.quote 对 title 现场编码、拼好整串后缀注入（占位符 {canvas_link.query_suffix}，拼画布地址时整串照抄接在 ? 后）；Codex 写定口径下，标准后缀现值串写进 SKILL.md §6① 与 screen.md §4，agent 直接整串照抄、运行时不读本文件、不现算。改本段后需重建插件包并重装才全链生效。裸空格/中文直拼链接会让 Markdown 不解析、导航参数被截断，所以链接里 title 只能用编码值。",
+    "note": "画布深链参数的单一配置源。fixed_params = 平台口径固定参数组（隐藏会话面板/左侧栏/顶栏 + 顶栏操作 + 画布交互开关，顺序固定、个数可增），技能文档只引用标准后缀 {canvas_link.query_suffix}、不写参数串字面值。from = 来源标注，平台侧用于流量归因（标明访问来自本宿主/插件；Codex 版取 codex）。title = 画布页标题参数，只存明文。链接里实际携带的是「标准后缀 query_suffix = fixed_params + &title=<title 的 URL 编码值> + &from=<from>」：Codex 写定口径：build.sh 打包时用 python urllib.parse.quote 对 title 现场编码、拼好整串后缀，替换进包内全部 **/*.md 的占位符 {canvas_link.query_suffix}（SKILL.md §1/§6 与 screen.md 等），agent 直接整串照抄、运行时不读本文件、不现算；hooks session-start 仍注入现值一行，与包内固化值不一致时以注入为准；两处都拿不到时按 SKILL.md §1 兜底读本文件现场拼装，禁止用不带标准后缀的裸地址打开画布。改本段后需重建插件包并重装才全链生效。裸空格/中文直拼链接会让 Markdown 不解析、导航参数被截断，所以链接里 title 只能用编码值。",
     "fixed_params": "session_panel=0&left_panel=0&top_panel=0&top_actions=1&top_actions_dropdown=1&zawarudo_add_to_chat=0&zawarudo_lineage_editing=1&zawarudo_add_to_clipboard=1",
     "from": "codex",
     "title": "if Studio 设计专家"

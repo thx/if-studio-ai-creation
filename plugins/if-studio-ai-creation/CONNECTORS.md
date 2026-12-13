@@ -41,14 +41,14 @@
 - 现场工具列表和参数 schema 以连接器 `tools/list` 的返回为准。本文档不维护工具细节，也不随工具增删而更新。
 - **多技能模式下的 `skill` 参数**：发消息（`ifs_canvas_create`）的 `skill` 参数携带命中的专业技能的官方名称（如 「商品套图」 或 「故事板生视频」）。命中的专业技能的 SKILL.md 会写明它，通用技能在一处发送。纯通用任务可以省略。连接器与降级 CLI 使用同一套措辞。技能索引在 references/pro-skills.md。
 - 轮询等待：慢任务（视频合成、高分辨率图像、一套图）一直等到完成或明确失败。进度逐轮报告——**每一轮 poll 之后先给一行进度**（`⏳ 生成中 · 进度 X% · 已等待 Y`；平台没给百分比就写当前步骤，不编数字），不因为等得久就提前结束，也不把后续交还给用户。`in_progress` 返回的 `media` 是部分产出，先落盘再预览。
-- **进度可见性由三层保证**：① poll 的返回里有 `progress` / `message` / `new_messages`，但宿主把它们折在工具卡片里，用户看不见——所以对话里那一行进度必须由助手写（技能 chat.md 阶段 ②「进度行」）；② 插件的 PostToolUse 钩子 `hooks/scripts/ifs-progress.py` 解析 poll 与 CLI 等待循环的返回，把同一行进度作为宿主事件流提示输出（`systemMessage`），并按变化节流，同时给模型回灌一段简短的「状态 / 进度 / 已等待 / 未转述条数 + 先回显再轮询」上下文（`additionalContext`）；③ SessionStart 注入把这条口径带进会话开头。钩子是增强层：解析失败、缺 python3、宿主不跑钩子时全部静默放行，不影响生成链路。
+- **进度可见性由三层保证**：① poll 的返回里有 `progress` / `message` / `new_messages`，但宿主把它们折在工具卡片里，用户看不见——所以对话里那一行进度必须由助手写（技能 chat.md 阶段 ②「进度行」）；② 插件的 PostToolUse 钩子 `hooks/scripts/ifs-progress.py` 解析 poll 与 CLI 等待循环的返回，把同一行进度作为宿主事件流提示输出（`systemMessage`），并按变化节流，同时给模型回灌一段简短的「状态 / 进度 / 已等待 / 未转述条数 + 先回显再轮询」上下文（`additionalContext`）；**并且替模型把本轮新产物本地化**——按时间预算把 `media[].url` 下载落盘到工作区 `outputs/`、跑 `skills/ifs-ai-design/scripts/ifs-preview.py` 出预览版，再把可直接内嵌的本地绝对路径回灌给模型（端内展示只认本地文件：聊天客户端不加载平台 CDN，嵌远程 `media[].url` / `agi.alicdn.com` 只会是灰色或空白占位；落盘失败或超预算时退回「先 curl 落盘再跑预览脚本」的动作提示，绝不挡任务）；③ SessionStart 注入把这条口径带进会话开头。钩子是增强层：解析失败、缺 python3、宿主不跑钩子时全部静默放行，不影响生成链路。
 - 工具与模块的编排细节在 SKILL.md 路由表和 references/ 里。
 
 ## 宿主浏览器依赖：应用内浏览器（附屏）
 
 - 插件只注册 iconfont-ifs 通道。打开 / 聚焦 / 阅读 IFS **画布页**（结果呈现与查看）使用 **Codex 自己的应用内浏览器**（@Browser / 应用内浏览器，通过 `open_in_codex` 的 browser target，或 Browser 插件的 `cua.createBrowserTab('iab', …)`）。插件不注册它，也不能注册它。打开之前，用 iconfont-ifs 上的画布授权链接方法换成登录深链。用户登录一次，就会自动跳回画布。画布页有自己的 WebSocket 实时更新。**打开后不要刷新**（重新加载会重置缩放 / 视图）。平台管理页（素材库 / 灵感 / 技能中心 / 账单与充值）不要打开。管理类查询走连接器（用户问怎么充值时，同一条回复里同时写算力充值和兑换码充值；只有算力页未完成（细节在技能 user.md）。算力充值若现场方法面有 `ifs_recharge`，调用它为用户取得充值入口链接；参数和返回遵循现场 schema；用户本人完成支付和兑换）。没有匹配的方法时，明文说「功能尚未就绪」。
-- 编排细节在 screen.md。会话缺少这组工具时，退回为输出链接。这不影响生成路径。
-- 附屏始终使用应用内浏览器。它不使用驱动用户日常 Chrome 的扩展通道。碰到登录 / MFA 验证墙时停下来，由用户本人操作。
+- 编排细节在 screen.md。两条通道（应用内浏览器）都不可用时，只用一句话说明右侧面板没打开，不贴画布链接。这不影响生成路径。
+- 附屏始终使用**应用内浏览器**（@Browser / `iab`）：通道 1 是 Browser 插件的 `cua_repl`，且只允许面向 `iab`；通道 2 是宿主的 `open_in_codex`（browser target）。判据只认 `iab`：`cua.getState()` 的 `browsers[]` 里没有 `iab` 条目、或报「Local browser access is unavailable for this chat」，就是通道 1 没挂上，切通道 2。**禁止系统浏览器**：不用 Computer Use 驱动用户日常 Chrome / Safari，不 `createBrowserTab` 传 `iab` 以外的 browserId，不用 shell `open` / `xdg-open` / `osascript` 打开画布地址或 `login_url`。碰到登录 / MFA 验证墙时停下来，由用户本人操作。
 
 ## 探活与门禁
 
