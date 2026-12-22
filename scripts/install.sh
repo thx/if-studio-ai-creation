@@ -6,7 +6,7 @@
 # 两种跑法：
 #   sh scripts/install.sh                  # 分发源用 https://github.com/thx/if-studio-ai-creation
 #   REPO=git@github.com:thx/if-studio-ai-creation sh scripts/install.sh   # 私有仓库走 SSH 时自己指定
-# 可选：PIN=v1.0.0 把分发源钉在某个版本 tag 上。
+# 可选：PIN=<tag> 把分发源钉在某个版本 tag 上；缺省总是安装分发源最新版。
 
 set -eu
 
@@ -15,7 +15,6 @@ PKG="if-studio-ai-creation"
 MP="if-studio"
 PIN="${PIN:-}"
 NAME="if Studio AI 智能创作"
-VERSION="1.0.0"
 
 # ---- 颜色（彩色终端才启用；重定向或设了 NO_COLOR 时自动退回纯文本）
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -155,6 +154,11 @@ fi
 refresh_path
 if "$CODEX_BIN" plugin marketplace list 2>/dev/null | awk '{print $1}' | grep -qx "$MP"; then
   ok "插件市场「${MP}」已接入"
+  # 脚本不写死版本号：未钉版本时每次运行都拉分发源最新内容，老脚本副本也能装到新版
+  if [ -z "$PIN" ] && [ "$SKIP_ONLY" -eq 0 ]; then
+    log "更新分发源「${MP}」到最新"
+    "$CODEX_BIN" plugin marketplace upgrade "$MP" >/dev/null 2>&1 || warn "分发源更新失败，本次沿用本地已有内容"
+  fi
 elif [ "$SKIP_ONLY" -eq 1 ]; then
   warn "dry-run：插件市场「${MP}」未接入，正式安装时会自动接入"
 else
@@ -203,7 +207,7 @@ else
   printf '%s▌ %s 已安装完成%s\n' "$C_BRAND$BOLD" "$NAME" "$RST"
   printf '\n'
   printf '%s插件信息%s\n' "$C_BRAND$BOLD" "$RST"
-  hint "版本    ${VERSION}"
+  if [ -n "$PIN" ]; then hint "请求版本 ${PIN}"; else hint "版本    最新版（随分发源更新）"; fi
   hint "分发源  ${MP}"
   hint "仓库    ${REPO}"
   hint "标识    ${PKG}@${MP}"
@@ -215,7 +219,7 @@ else
   warn "插件列表有几秒同步延迟：没看到就先稍等一会儿，仍没有再重启 ChatGPT / Codex。"
   printf '\n'
   printf '%s开始创作：%s直接在对话里说出你的想法，或输入 / 唤起技能清单。\n' "$C_BRAND$BOLD" "$RST"
-  printf '%s本脚本可重复运行，已完成的步骤会自动跳过。%s\n' "$DIM" "$RST"
+  printf '%s本脚本可重复运行：已完成的步骤自动跳过，未钉版本时分发源每次更新到最新。%s\n' "$DIM" "$RST"
 fi
 printf '\n'
 exit 0
